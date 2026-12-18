@@ -58,6 +58,9 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(this.settings.get('fov'), window.innerWidth / window.innerHeight, 0.08, 90);
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x070a06, 0.042);
+    // камера обязана быть в дереве сцены — иначе её дочерние объекты
+    // (прожектор и заливка фонарика) не рендерятся
+    this.scene.add(this.camera);
 
     this.menuScene = new THREE.Scene();
     this.menuScene.fog = new THREE.FogExp2(0x050705, 0.075);
@@ -1565,6 +1568,7 @@ export class Game {
   updatePlaying(dt) {
     const input = this.input;
     const player = this.player;
+    const t = this.clock.elapsedTime; // время для анимации свечей, приманок и пр.
 
     // ---- глобальные хоткеи ----
     if (input.wasPressed('Escape')) {
