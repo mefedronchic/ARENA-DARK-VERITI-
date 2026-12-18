@@ -686,6 +686,12 @@ export class Game {
       this.toast('Сотый этаж. Дальше — только выбор.', 'warn');
       this.audio.announce('Сотый этаж. Спасибо, что ездили с нами.');
     }
+
+    // отложенная лавка: игрок уехал раньше, чем сработал таймер открытия
+    if (this._shopPending) {
+      this._shopPending = false;
+      if (this.state === STATE.PLAYING) this.openShop();
+    }
   }
 
   floorFlickerIn() {
@@ -855,8 +861,9 @@ export class Game {
     this.taskSystem.state = TaskState.NONE;
     this.saveGame();
 
-    // лавка лифта
+    // лавка лифта (не во время поездки — иначе UI заморозит движение лифта)
     setTimeout(() => {
+      if (this.travel) { this._shopPending = true; return; }
       if (this.state === STATE.PLAYING) this.openShop();
     }, 600);
   }
