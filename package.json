@@ -1,0 +1,20 @@
+{
+  "name": "the-last-elevator",
+  "version": "1.0.0",
+  "description": "Последний лифт — 3D хоррор от первого лица",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "single": "node scripts/build-single.mjs"
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^131.0.1",
+    "playwright-core": "^1.49.1",
+    "vite": "^5.4.21"
+  }
+}
