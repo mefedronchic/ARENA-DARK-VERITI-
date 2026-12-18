@@ -280,8 +280,15 @@ export function signTexture(text, w = 256, h = 96, bg = '#3a3d33', fg = '#c9c29a
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 4; ctx.strokeRect(3, 3, w - 6, h - 6);
   ctx.fillStyle = fg;
-  ctx.font = `bold ${Math.floor(h * 0.4)}px Courier New, monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // подгонка шрифта: текст любого размера не должен вылезать за края табло
+  let size = Math.floor(h * 0.4);
+  const maxW = w - 24;
+  ctx.font = `bold ${size}px Courier New, monospace`;
+  while (ctx.measureText(text).width > maxW && size > 8) {
+    size -= 2;
+    ctx.font = `bold ${size}px Courier New, monospace`;
+  }
   ctx.fillText(text, w / 2, h / 2 + 1);
   noise(ctx, w, h, 0.12, w * 4, (r) => (r > 0.5 ? '#101010' : '#909090'));
   const tex = new THREE.CanvasTexture(c);

@@ -54,6 +54,9 @@ export class Game {
     this.renderer.toneMappingExposure = 1.05;
     // «классические» интенсивности света — атмосфера старых подъездов
     try { this.renderer.useLegacyLights = true; } catch { /* newer three */ }
+    // ACES-тонмаппинг: яркий луч фонарика не превращается в белое пятно вблизи
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
 
     this.camera = new THREE.PerspectiveCamera(this.settings.get('fov'), window.innerWidth / window.innerHeight, 0.08, 90);
     this.scene = new THREE.Scene();
@@ -413,7 +416,7 @@ export class Game {
     if (this.currentFloor) { this.currentFloor.cleanup(); this.currentFloor = null; }
     this.travel = null;
     this.huntActive = false;
-    this.candles.forEach((c) => this.scene.remove(c.mesh, c.light));
+    this.candles.forEach((c) => this.scene.remove(c.mesh, c.light, c.flame));
     this.candles = [];
     this.decoys = [];
     this.playerHistory = [];
@@ -447,7 +450,16 @@ export class Game {
   // ============================================================
   // ЗАГРУЗКА ЭТАЖА
   // ============================================================
+  _clearFloorPlaced() {
+    // свечи (меш + два света) и приманки, поставленные на предыдущем этаже
+    for (const c of this.candles) this.scene.remove(c.mesh, c.light, c.flame);
+    this.candles = [];
+    this.decoys = [];
+  }
+
   loadFloorInto(number, seed, opts = {}) {
+    // поставленные на прошлом этаже свечи и приманки не должны переехать дальше
+    this._clearFloorPlaced();
     if (this.currentFloor) {
       this._clearMonsters();
       this.currentFloor.cleanup();

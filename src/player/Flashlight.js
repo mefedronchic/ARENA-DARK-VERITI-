@@ -56,7 +56,7 @@ export class Flashlight {
   _apply() {
     const base = this.on ? F.INTENSITY : 0;
     this.light.intensity = base;
-    this.fill.intensity = this.on ? 1.6 : 0;
+    this.fill.intensity = this.on ? 0.8 : 0;
   }
 
   update(dt, player) {
@@ -77,7 +77,7 @@ export class Flashlight {
     if (Math.random() < dt * 0.35) mult = Math.min(mult, 0.55);
 
     this.light.intensity = F.INTENSITY * mult * up;
-    this.fill.intensity = 1.6 * mult;
+    this.fill.intensity = 0.8 * mult;
     this.light.distance = F.RANGE * (0.85 + 0.15 * mult) * up;
     this.light.angle = F.ANGLE * (up > 1 ? 1.12 : 1);
   }

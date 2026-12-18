@@ -33,7 +33,7 @@ export const CONFIG = {
   FLASHLIGHT: {
     DRAIN_PER_SEC: 0.85,
     LOW_THRESHOLD: 20,
-    INTENSITY: 60,
+    INTENSITY: 16,
     RANGE: 22,
     ANGLE: 0.46,
   },
