@@ -25,6 +25,10 @@ export class Input {
       this.keys.add(e.code);
       this.pressed.add(e.code);
       if (['Tab', 'Space', 'F1', 'F5'].includes(e.code)) e.preventDefault();
+      // браузерные сочетания с Ctrl/Cmd (Ctrl+R, Ctrl+S, Ctrl+P...).
+      // Ctrl+W/T/N зарезервированы браузером — их перехватывает Keyboard Lock
+      // в полном экране (см. Game._grabKeyboard), а также подтверждение beforeunload
+      if ((e.ctrlKey || e.metaKey) && e.code !== 'F12') e.preventDefault();
     });
 
     window.addEventListener('keyup', (e) => { this.keys.delete(e.code); });

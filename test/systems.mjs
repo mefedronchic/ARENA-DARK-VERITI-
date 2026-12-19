@@ -12,6 +12,7 @@ const browser = await pw.launch({
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
+page.on('dialog', (d) => d.accept()); // beforeunload-подтверждение при reload во время игры
 
 await page.goto('http://localhost:4173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);

@@ -511,7 +511,7 @@ export class UI {
     this.elHint.innerHTML = `
       <b>УПРАВЛЕНИЕ</b><br/>
       WASD — движение · SHIFT — бег<br/>
-      CTRL — присед · SPACE — прыжок<br/>
+      CTRL или C — присед · SPACE — прыжок<br/>
       E — взаимодействие · F — фонарик<br/>
       TAB — инвентарь · Q — выбросить<br/>
       1–5 — слоты · ЛКМ — применить<br/>

@@ -119,7 +119,9 @@ export class Game {
 
     this.input.onLockChange = (locked) => {
       if (!locked) {
-        if (this.state === STATE.PLAYING) this.pause();
+        // лёгкая задержка: переход в полный экран может временно сбросить
+        // захват — не ставим паузу во время окна захвата (Esc и так поймает пауза)
+        if (this.state === STATE.PLAYING && performance.now() > (this._lockGraceUntil || 0)) this.pause();
       }
     };
 
@@ -149,6 +151,14 @@ export class Game {
 
     window.addEventListener('resize', () => this.resize());
     this.ui.showMainMenu();
+
+    // защита от случайного Ctrl+W (закрытие вкладки): подтверждение во время игры
+    this._unloadHandler = null;
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        try { navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch { /* ignore */ }
+      }
+    });
 
     this.clock = new THREE.Clock();
     this._loop = this._loop.bind(this);
@@ -442,9 +452,68 @@ export class Game {
     this.audio.startDrone();
     // стартовый этаж строим сразу — игрок внутри лифта
     if (!opts.skipFloorLoad && !this.currentFloor) this.loadFloorInto(this.currentFloorNumber, this.floorSeed);
-    this.input.requestLock();
+    // сначала полный экран + Keyboard Lock, затем pointer lock:
+    // одновременный запрос ломал захват мыши и вызывал ложную паузу
+    this._grabKeyboard();
+    this._lockGraceUntil = performance.now() + 2500;
+    this._requestPointerLock();
+    this._setUnloadGuard(true);
     this.flashlight.on = false;
     this.flashlight._apply();
+  }
+
+  // pointer lock запрашивается после открытия полного экрана (или с таймаут-фолбэком)
+  _requestPointerLock() {
+    const tryLock = () => this.input.requestLock();
+    if (document.fullscreenElement) { tryLock(); return; }
+    const onFs = () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      clearTimeout(fb);
+      tryLock();
+    };
+    const fb = setTimeout(onFs, 500);
+    document.addEventListener('fullscreenchange', onFs);
+  }
+
+  // Захват клавиатуры: в полном экране Keyboard Lock перехватывает Ctrl+W/T/N,
+  // иначе сочетание «присед (Ctrl) + вперёд (W)» закрывает вкладку браузера
+  _grabKeyboard() {
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        const p = document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch { /* ignore */ }
+    try {
+      const kb = navigator.keyboard;
+      if (kb && kb.lock) {
+        const p = kb.lock([
+          'Escape', 'Tab', 'Space',
+          'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyE', 'KeyF', 'KeyQ',
+          'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+          'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8',
+        ]);
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch { /* ignore */ }
+  }
+
+  // Подтверждение при закрытии вкладки/страницы во время игры
+  // (срабатывает и на Ctrl+W, который браузер не отдаёт странице)
+  _setUnloadGuard(on) {
+    if (on) {
+      if (this._unloadHandler) return;
+      this._unloadHandler = (e) => {
+        if (this.state === STATE.MENU || this.state === STATE.ENDING) return;
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      };
+      window.addEventListener('beforeunload', this._unloadHandler);
+    } else if (this._unloadHandler) {
+      window.removeEventListener('beforeunload', this._unloadHandler);
+      this._unloadHandler = null;
+    }
   }
 
   // ============================================================
