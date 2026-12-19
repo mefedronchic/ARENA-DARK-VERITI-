@@ -41,13 +41,18 @@ const r = await page.evaluate(() => {
   out.stalled = !!(g.travel && g.travel.stalled);
   out.floorHidden = g.currentFloor ? !g.currentFloor.group.visible : null;
   out.panelBlocked = g.elevator.stalled === true;
+  out.plateAlways = g.elevator.hatchPlate.visible === true; // люк виден всегда
   out.hatchPrompt = (() => {
-    const h = g._stallInteractables.find((m) => m.userData.interact.type === 'hatch-in');
+    const h = g.elevator.interactables.find((m) => m.userData.interact?.type === 'hatch-in');
     return h ? h.userData.interact.getPrompt() : null;
   })();
+  // взгляд вверх → raycast отдаёт люк (даже если прицел мимо, напр. на зеркало)
+  g.player.pitch = 1.3;
+  out.rayUp = (() => { const a = g.raycastInteract(); return a ? a.type : null; })();
+  g.player.pitch = 0;
 
   // --- 2. люк: из кабины наверх ---
-  const hatchIn = g._stallInteractables.find((m) => m.userData.interact.type === 'hatch-in');
+  const hatchIn = g.elevator.interactables.find((m) => m.userData.interact?.type === 'hatch-in');
   hatchIn.userData.interact.interact(g.player, g);
   out.onRoof = g._onRoof === true && g.player.position.y > 2.5;
   // приземление на крышу (гравитация + платформа)
@@ -101,6 +106,7 @@ const r2 = await page.evaluate(() => {
 console.log('NO-CHANCE:', JSON.stringify(r2));
 
 const ok = r.stalled && r.floorHidden && r.panelBlocked && !!r.hatchPrompt &&
+  r.plateAlways && r.rayUp === 'hatch-in' &&
   r.onRoof && r.landed.y > 2.7 && r.landed.grounded && r.onRoofColliders &&
   r.repaired && r.resumed && r.sceneHidden && r.floorBack &&
   r.arrived && r.floorVisible && r.playerInside &&

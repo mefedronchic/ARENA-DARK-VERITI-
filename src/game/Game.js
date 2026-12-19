@@ -817,12 +817,9 @@ export class Game {
     light.position.set(0, 7.5, 0.4);
     g.add(light);
 
-    // ---- люк: крышка снизу, отверстия, крышка сверху ----
+    // ---- люк: дырки и крышка сверху (сама крышка люка — постоянная, в кабине) ----
     const plateMat = new THREE.MeshStandardMaterial({ color: 0x565a4e, roughness: 0.6, metalness: 0.7 });
     const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
-    this._stallHatchIn = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.9), plateMat);
-    this._stallHatchIn.position.set(0, 2.59, 0.6);
-    g.add(this._stallHatchIn);
     this._stallHoleIn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), holeMat);
     this._stallHoleIn.rotation.x = Math.PI / 2;
     this._stallHoleIn.position.set(0, 2.614, 0.6);
@@ -874,12 +871,6 @@ export class Game {
     const api = (mesh, a) => { mesh.userData.interact = a; return mesh; };
     const self = this;
     this._stallInteractables = [
-      api(this._stallHatchIn, {
-        type: 'hatch-in',
-        when: (game) => !!(game.travel && game.travel.stalled && !game._onRoof),
-        getPrompt: () => '[E] Открыть люк и вылезти наверх',
-        interact: () => self._climbToRoof(),
-      }),
       api(this._stallHoleOut, {
         type: 'hatch-out',
         when: (game) => !!(game.travel && game.travel.stalled && game._onRoof),
@@ -902,7 +893,7 @@ export class Game {
   _climbToRoof() {
     if (!this.travel || !this.travel.stalled || this._onRoof) return;
     this._onRoof = true;
-    this._stallHatchIn.visible = false;
+    this.elevator.hatchPlate.visible = false;
     this._stallHoleIn.visible = true;
     this._stallHoleOut.visible = true;
     this.player.position.set(0, 2.74, 0.6);
@@ -916,7 +907,7 @@ export class Game {
   _climbDown() {
     if (!this.travel || !this.travel.stalled || !this._onRoof) return;
     this._onRoof = false;
-    this._stallHatchIn.visible = true;
+    this.elevator.hatchPlate.visible = true;
     this._stallHoleIn.visible = false;
     this._stallHoleOut.visible = false;
     this.player.position.set(0, 0, 0.2);
@@ -988,7 +979,10 @@ export class Game {
     this._stallFloorHidden = false;
     this._stallMonstersHidden = [];
     if (this._stallScene) this._stallScene.visible = false;
-    if (this.elevator) this.elevator.stalled = false;
+    if (this.elevator) {
+      this.elevator.stalled = false;
+      if (this.elevator.hatchPlate) this.elevator.hatchPlate.visible = true;
+    }
   }
 
   onArrival(tr) {
@@ -1868,6 +1862,11 @@ export class Game {
           }
         }
       }
+    }
+    // застревание: взгляд вверх — всегда подсказка про люк, даже если прицел мимо
+    if (stalled && !this._onRoof && this.player.pitch > 0.55) {
+      const hatch = this.elevator.interactables.find((m) => m.userData.interact?.type === 'hatch-in');
+      if (hatch) return hatch.userData.interact;
     }
     return best;
   }

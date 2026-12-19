@@ -118,6 +118,9 @@ export class Elevator {
     // ---- ящик для вещей (левая стена) ----
     this._buildBox();
 
+    // ---- аварийный люк в потолке (виден всегда) ----
+    this._buildHatch();
+
     // ---- громкоговоритель ----
     const spk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 14), m.metalDark);
     spk.rotation.x = Math.PI / 2;
@@ -159,6 +162,45 @@ export class Elevator {
       stain.position.set((Math.random() - 0.5) * 2, 0.012, (Math.random() - 0.5) * 3);
       g.add(stain);
     }
+  }
+
+  // Аварийный люк в потолке кабины — виден всегда.
+  // В застревании становится проходом наверх (интерактив включается через when).
+  _buildHatch() {
+    const g = this.group;
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x6a6f5e, roughness: 0.55, metalness: 0.65 });
+    this.hatchPlate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.9), plateMat);
+    this.hatchPlate.position.set(0, 2.59, 0.6);
+    g.add(this.hatchPlate);
+    // жёлтая предупредительная рамка — люк читается даже в темноте
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xb8a13a, roughness: 0.85 });
+    const strip = (w, d, x, z) => {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), frameMat);
+      f.position.set(x, 2.6, z);
+      g.add(f);
+    };
+    strip(1.0, 0.07, 0, 0.115);
+    strip(1.0, 0.07, 0, 1.085);
+    strip(0.07, 1.0, -0.485, 0.6);
+    strip(0.07, 1.0, 0.485, 0.6);
+    // ручка
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, 0.34, 8),
+      new THREE.MeshStandardMaterial({ color: 0x23251e, roughness: 0.6, metalness: 0.7 }),
+    );
+    handle.rotation.z = Math.PI / 2;
+    handle.position.set(0, 2.548, 0.6);
+    g.add(handle);
+
+    const api = {
+      type: 'hatch-in',
+      when: (game) => !!(game.travel && game.travel.stalled && !game._onRoof),
+      getPrompt: () => '[E] Открыть люк и вылезти наверх',
+      interact: (player, game) => game._climbToRoof(),
+      update: () => {},
+    };
+    this.hatchPlate.userData.interact = api;
+    this.interactables.push(this.hatchPlate);
   }
 
   _buildPanel() {
