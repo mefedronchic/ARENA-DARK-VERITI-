@@ -99,6 +99,17 @@ export class Game {
     this.hallucinations = [];
     this.lobbyCode = null;
     this.travel = null;
+    // застревание в шахте — люк на крыше, ремонт руками
+    this._stallChance = 0.07;
+    this._onRoof = false;
+    this._stallRepair = 0;
+    this._stallRepaired = false;
+    this._stallScene = null;
+    this._stallColliders = [];
+    this._stallRoofBB = null;
+    this._stallInteractables = [];
+    this._stallFloorHidden = false;
+    this._stallMonstersHidden = [];
     this.huntActive = false;
     this._autosaveT = 0;
     this._eventT = 8 + Math.random() * 10;
@@ -225,9 +236,24 @@ export class Game {
 
   getActiveColliders() {
     const list = [];
-    if (this.currentFloor) list.push(...this.currentFloor.colliders);
+    if (this.travel && this.travel.stalled) {
+      // этаж в шахте скрыт — вокруг кабины только стены шахты и крыша
+      list.push(...this._stallColliders);
+    } else if (this.currentFloor) {
+      list.push(...this.currentFloor.colliders);
+    }
     list.push(...this.elevator.colliders);
     return list;
+  }
+
+  // на чём можно стоять (помимо пола): крыша лифта во время застревания
+  getStandableColliders() {
+    return (this.travel && this.travel.stalled && this._onRoof && this._stallRoofBB)
+      ? [this._stallRoofBB] : [];
+  }
+
+  isOnRoof() {
+    return !!(this.travel && this.travel.stalled && this._onRoof);
   }
 
   // ============================================================
@@ -425,6 +451,7 @@ export class Game {
     this._clearMonsters();
     if (this.currentFloor) { this.currentFloor.cleanup(); this.currentFloor = null; }
     this.travel = null;
+    this._resetStallState();
     this.huntActive = false;
     this.candles.forEach((c) => this.scene.remove(c.mesh, c.light, c.flame));
     this.candles = [];
@@ -634,6 +661,10 @@ export class Game {
       voidT: 0,
       wrongShown: false,
     };
+    // небольшой шанс застревания в шахте — ремонт через люк
+    if (Math.random() < this._stallChance) {
+      this.travel.stallAt = 1.0 + Math.random() * Math.max(0.4, this.travel.duration - 1.8);
+    }
     this.state = STATE.PLAYING;
     if (document.pointerLockElement !== this.canvas) this.input.requestLock();
   }
@@ -667,6 +698,15 @@ export class Game {
     }
 
     if (tr.phase === 'moving') {
+      // застревание в шахте: ремонт мотора руками через люк на крыше
+      if (!tr.stallDone && tr.stallAt != null && tr.t >= tr.stallAt) {
+        this._startStall(tr);
+        return;
+      }
+      if (tr.stalled) {
+        this._updateStall(dt, tr);
+        return;
+      }
       // табло бежит
       tr.displayT += dt;
       if (tr.displayT > 0.14) {
@@ -725,7 +765,240 @@ export class Game {
     }
   }
 
+  // ============================================================
+  // ЗАСТРЕВАНИЕ В ШАХТЕ — люк на крыше кабины, ремонт руками
+  // ============================================================
+  _startStall(tr) {
+    tr.stallDone = true;
+    tr.stalled = true;
+    this._onRoof = false;
+    this._stallRepair = 0;
+    this._stallRepaired = false;
+    this.audio.elevatorHumStop(0.4);
+    this.audio.hitMetal();
+    this.elevator.shake(0.16, 0.9);
+    this.elevator.stalled = true;
+    try { this.postfx.pulseWarp(0.6); } catch { /* ignore */ }
+    // вокруг кабины — шахта: прячем ещё не загруженный этаж и существ
+    this._stallFloorHidden = false;
+    if (this.currentFloor && this.currentFloor.group.visible) {
+      this.currentFloor.group.visible = false;
+      this._stallFloorHidden = true;
+    }
+    this._stallMonstersHidden = [];
+    for (const m of this.monsters) {
+      if (m.mesh.visible) { m.mesh.visible = false; this._stallMonstersHidden.push(m); }
+    }
+    this._buildStallScene();
+    this._stallScene.visible = true;
+    this.toast('Лифт застрял в шахте! Мотор сдох — выбирайся через люк сверху и чини руками.', 'warn');
+    this.audio.alarm();
+  }
+
+  _buildStallScene() {
+    if (this._stallScene) return;
+    const g = new THREE.Group();
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x171912, roughness: 1 });
+    const mk = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      m.position.set(x, y, z);
+      g.add(m);
+      return m;
+    };
+    // стены шахты (визуально совпадают с коллизиями-«трубами»)
+    mk(0.25, 17, 4.4, -1.44, 6.5, 0);
+    mk(0.25, 17, 4.4, 1.44, 6.5, 0);
+    mk(3.1, 17, 0.25, 0, 6.5, -1.94);
+    mk(3.1, 17, 0.25, 0, 6.5, 1.94);
+    mk(3.4, 0.3, 4.6, 0, -1.6, 0);   // дно шахты
+    mk(3.4, 0.3, 4.6, 0, 15, 0);     // верх шахты
+    // холодный фонарь сверху — слабый свет на крыше
+    const light = new THREE.PointLight(0x9fb4d8, 2.6, 16, 1.4);
+    light.position.set(0, 7.5, 0.4);
+    g.add(light);
+
+    // ---- люк: крышка снизу, отверстия, крышка сверху ----
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x565a4e, roughness: 0.6, metalness: 0.7 });
+    const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+    this._stallHatchIn = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.9), plateMat);
+    this._stallHatchIn.position.set(0, 2.59, 0.6);
+    g.add(this._stallHatchIn);
+    this._stallHoleIn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), holeMat);
+    this._stallHoleIn.rotation.x = Math.PI / 2;
+    this._stallHoleIn.position.set(0, 2.614, 0.6);
+    this._stallHoleIn.visible = false;
+    g.add(this._stallHoleIn);
+    this._stallHoleOut = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), holeMat);
+    this._stallHoleOut.rotation.x = -Math.PI / 2;
+    this._stallHoleOut.position.set(0, 2.726, 0.6);
+    this._stallHoleOut.visible = false;
+    g.add(this._stallHoleOut);
+    this._stallHatchOut = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.9), plateMat);
+    this._stallHatchOut.position.set(0, 2.75, 0.6);
+    g.add(this._stallHatchOut);
+
+    // ---- мёртвый мотор на крыше ----
+    const motorMat = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.5, metalness: 0.8 });
+    const motor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.5), motorMat);
+    motor.position.set(0, 2.92, -1.1);
+    g.add(motor);
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 12), motorMat);
+    pulley.rotation.z = Math.PI / 2;
+    pulley.position.set(0, 3.18, -1.1);
+    g.add(pulley);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 9, 6), motorMat);
+    cable.position.set(0, 7.7, -1.1);
+    g.add(cable);
+    this._stallSpark = new THREE.Mesh(
+      new THREE.SphereGeometry(0.05, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffaa33 }),
+    );
+    this._stallSpark.position.set(0.2, 3.05, -0.9);
+    g.add(this._stallSpark);
+
+    this.scene.add(g);
+    this._stallScene = g;
+
+    // коллизии: крыша кабины + «труба» вокруг неё (не даёт упасть)
+    const B = (a, b, c, d, e, f) => new THREE.Box3(new THREE.Vector3(a, b, c), new THREE.Vector3(d, e, f));
+    this._stallRoofBB = B(-1.3, 2.7, -1.8, 1.3, 2.72, 1.8);
+    this._stallColliders = [
+      this._stallRoofBB,
+      B(-1.6, 2.6, -2.0, -1.3, 8, 2.0),
+      B(1.3, 2.6, -2.0, 1.6, 8, 2.0),
+      B(-1.6, 2.6, -2.0, 1.6, 8, -1.8),
+      B(-1.6, 2.6, 1.8, 1.6, 8, 2.0),
+    ];
+
+    // интерактивы (mesh.userData.interact — формат raycastInteract)
+    const api = (mesh, a) => { mesh.userData.interact = a; return mesh; };
+    const self = this;
+    this._stallInteractables = [
+      api(this._stallHatchIn, {
+        type: 'hatch-in',
+        when: (game) => !!(game.travel && game.travel.stalled && !game._onRoof),
+        getPrompt: () => '[E] Открыть люк и вылезти наверх',
+        interact: () => self._climbToRoof(),
+      }),
+      api(this._stallHoleOut, {
+        type: 'hatch-out',
+        when: (game) => !!(game.travel && game.travel.stalled && game._onRoof),
+        getPrompt: () => (self._stallRepaired
+          ? '[E] Спуститься в лифт'
+          : '[E] Спуститься в лифт (мотор ещё не починен)'),
+        interact: () => self._climbDown(),
+      }),
+      api(motor, {
+        type: 'motor',
+        when: (game) => !!(game.travel && game.travel.stalled && game._onRoof),
+        getPrompt: () => (self._stallRepaired
+          ? 'Мотор работает. Спускайся в лифт.'
+          : `[E] Починить мотор руками (${self._stallRepair}/3)`),
+        interact: () => self._repairMotor(),
+      }),
+    ];
+  }
+
+  _climbToRoof() {
+    if (!this.travel || !this.travel.stalled || this._onRoof) return;
+    this._onRoof = true;
+    this._stallHatchIn.visible = false;
+    this._stallHoleIn.visible = true;
+    this._stallHoleOut.visible = true;
+    this.player.position.set(0, 2.74, 0.6);
+    this.player.velocity.set(0, 0, 0);
+    this.player.grounded = false;
+    this.audio.switchClack();
+    this.audio.doorSqueak(true);
+    this.toast('Ты на крыше лифта. Мотор мёртв — почини его руками.', 'warn');
+  }
+
+  _climbDown() {
+    if (!this.travel || !this.travel.stalled || !this._onRoof) return;
+    this._onRoof = false;
+    this._stallHatchIn.visible = true;
+    this._stallHoleIn.visible = false;
+    this._stallHoleOut.visible = false;
+    this.player.position.set(0, 0, 0.2);
+    this.player.velocity.set(0, 0, 0);
+    this.player.grounded = true;
+    this.audio.switchClack();
+    if (this._stallRepaired) {
+      this._resumeFromStall();
+    } else {
+      this.toast('Лифт не поедет, пока мотор не починен. Вылезай обратно наверх.', 'warn');
+    }
+  }
+
+  _repairMotor() {
+    if (!this.travel || !this.travel.stalled || !this._onRoof || this._stallRepaired) return;
+    this._stallRepair++;
+    this.audio.switchClack();
+    this.elevator.shake(0.05, 0.3);
+    if (this._stallRepair >= 3) {
+      this._stallRepaired = true;
+      this._stallSpark.material.color.set(0x66ff88);
+      this.audio.powerOn();
+      this.toast('Мотор завёлся! Спускайся в лифт и продолжай путь.', 'good');
+    } else {
+      this.toast(`Ремонт руками: ${this._stallRepair}/3 — дёргаешь трос.`, '');
+    }
+  }
+
+  _resumeFromStall() {
+    const tr = this.travel;
+    if (!tr || !tr.stalled) return;
+    tr.stalled = false;
+    this.elevator.stalled = false;
+    this._stallScene.visible = false;
+    if (this._stallFloorHidden && this.currentFloor) this.currentFloor.group.visible = true;
+    for (const m of this._stallMonstersHidden) m.mesh.visible = true;
+    this._stallMonstersHidden = [];
+    this._stallFloorHidden = false;
+    this.player.position.set(0, 0, 0.2);
+    this.player.velocity.set(0, 0, 0);
+    this.player.grounded = true;
+    this.audio.elevatorHumStart();
+    this.elevator.shake(0.05, 1.6);
+    this.toast('Лифт продолжает путь.', 'good');
+  }
+
+  _updateStall(dt) {
+    // крышка люка съезжает в сторону, когда игрок наверху
+    if (this._stallHatchOut) {
+      const target = this._onRoof ? 0.95 : 0;
+      const p = this._stallHatchOut.position;
+      p.x += (target - p.x) * Math.min(1, dt * 5);
+    }
+    // искры мёртвого мотора
+    if (this._stallSpark) {
+      this._stallSpark.visible = this._stallRepaired ? true : Math.random() < 0.4;
+    }
+    // страховка: не упасть с крыши мимо коллизий
+    if (this._onRoof && this.player.position.y < 1.5) {
+      this.player.position.set(0, 2.74, 0.6);
+      this.player.velocity.set(0, 0, 0);
+    }
+  }
+
+  _resetStallState() {
+    this._onRoof = false;
+    this._stallRepair = 0;
+    this._stallRepaired = false;
+    this._stallFloorHidden = false;
+    this._stallMonstersHidden = [];
+    if (this._stallScene) this._stallScene.visible = false;
+    if (this.elevator) this.elevator.stalled = false;
+  }
+
   onArrival(tr) {
+    // страховка: если прибыли «с крыши» (например, принудительное прибытие)
+    if (this._onRoof || (this._stallScene && this._stallScene.visible)) {
+      this._resetStallState();
+      this.player.position.set(0, 0, 0.2);
+      this.player.velocity.set(0, 0, 0);
+      this.player.grounded = true;
+    }
     // восстановление номера, если врало табло
     if (tr.wrongFloor) {
       this.elevator.setFloorDisplay(tr.to);
@@ -1543,8 +1816,10 @@ export class Game {
     ray.far = 2.8;
 
     const lists = [];
-    if (this.currentFloor) lists.push(this.currentFloor.builder.interactables);
+    const stalled = !!(this.travel && this.travel.stalled);
+    if (this.currentFloor && !stalled) lists.push(this.currentFloor.builder.interactables);
     lists.push(this.elevator.interactables);
+    if (stalled && this._stallInteractables.length) lists.push(this._stallInteractables);
 
     // консьерж — торговец
     for (const m of this.monsters) {
@@ -1561,6 +1836,7 @@ export class Game {
         let obj = hit.object;
         let api = obj.userData?.interact;
         while (!api && obj.parent) { obj = obj.parent; api = obj.userData?.interact; }
+        if (api && api.when && !api.when(this)) api = null;
         if (api && hit.distance < bestDist) {
           bestDist = hit.distance;
           best = api;

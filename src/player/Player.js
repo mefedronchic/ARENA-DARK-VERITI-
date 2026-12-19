@@ -259,19 +259,33 @@ export class Player {
     this._moveAxis('x', dxMove, colliders);
     this._moveAxis('z', dzMove, colliders);
 
+    const prevY = this.position.y;
     this.position.y += this.velocity.y * dt;
-    if (this.position.y <= 0) {
+
+    // земля: пол (y=0) + платформы (крыша лифта в шахте)
+    let groundY = 0;
+    if (this.velocity.y <= 0 && this.game?.getStandableColliders) {
+      const gr = this.radius;
+      for (const bb of this.game.getStandableColliders()) {
+        if (this.position.x + gr > bb.min.x && this.position.x - gr < bb.max.x &&
+            this.position.z + gr > bb.min.z && this.position.z - gr < bb.max.z &&
+            prevY >= bb.max.y - 0.02 && this.position.y < bb.max.y) {
+          groundY = Math.max(groundY, bb.max.y);
+        }
+      }
+    }
+    if (this.position.y <= groundY) {
       if (!this.grounded && this.velocity.y < -4) {
         this.audio.land();
         this.bus.emit('noise', { pos: this.position.clone(), radius: 7, kind: 'land' });
       }
-      this.position.y = 0;
+      this.position.y = groundY;
       this.velocity.y = 0;
       this.grounded = true;
     }
 
-    // потолок
-    const ceilY = 2.95 * Math.max(0.6, this.scale);
+    // потолок (на крыше лифта — открытая шахта, без искусственного потолка)
+    const ceilY = this.game?.isOnRoof?.() ? 999 : 2.95 * Math.max(0.6, this.scale);
     if (this.position.y + this.height > ceilY) {
       this.position.y = ceilY - this.height;
       if (this.velocity.y > 0) this.velocity.y = 0;

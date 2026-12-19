@@ -24,6 +24,7 @@ export class Elevator {
     this.doorsOpen = false;
     this.doorT = 0;            // 0 закрыты .. 1 открыты
     this.traveling = false;
+    this.stalled = false;      // застрял в шахте — кнопки заблокированы
     this.doorSpeedMult = 1;    // ускорение от «доброго» лифта
     this.shakeT = 0;
     this.shakeAmp = 0;
@@ -195,12 +196,13 @@ export class Elevator {
     const api = {
       type: 'panel',
       getPrompt: () => {
+        if (this.stalled) return 'Лифт застрял — почини мотор через люк сверху';
         if (this.traveling) return 'Лифт в движении...';
         if (this.doorsOpen) return '[E] Закрыть двери и двигаться дальше';
         return '[E] Нажать кнопку и двигаться дальше';
       },
       interact: (player, game) => {
-        if (this.traveling) return;
+        if (this.traveling || this.stalled) return;
         game.startTravel();
       },
       update: () => {},
