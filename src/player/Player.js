@@ -194,8 +194,9 @@ export class Player {
     this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch));
 
     // --- состояние ---
-    // C — альтернатива Ctrl: сочетание Ctrl+W (присед+вперёд) закрывает вкладку в браузере
-    const wantCrouch = input.isDown('ControlLeft') || input.isDown('ControlRight') || input.isDown('KeyC');
+    // присед ТОЛЬКО на C: Ctrl в игре не используется — сочетание Ctrl+W
+    // (Ctrl + вперёд) браузер зарезервировал под «закрыть вкладку»
+    const wantCrouch = input.isDown('KeyC');
     this.crouching = wantCrouch;
     const targetHeight = (this.crouching ? P.CROUCH_HEIGHT : P.HEIGHT) * this.scale;
     this.height += (targetHeight - this.height) * Math.min(1, dt * 10);

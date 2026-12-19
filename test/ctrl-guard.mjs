@@ -29,10 +29,10 @@ await page.keyboard.up('c');
 await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 30; i++) g.updatePlaying(1 / 60); });
 results.cReleased = await page.evaluate(() => ({ crouching: window.__game.player.crouching, h: window.__game.player.camera.position.y }));
 
-// 2. Ctrl по-прежнему работает
+// 2. Ctrl больше НЕ приседает (чтобы сочетание Ctrl+W не закрывало вкладку)
 await page.keyboard.down('Control');
 await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 10; i++) g.updatePlaying(1 / 60); });
-results.ctrlCrouch = await page.evaluate(() => window.__game.player.crouching);
+results.ctrlNoCrouch = await page.evaluate(() => !window.__game.player.crouching);
 await page.keyboard.up('Control');
 await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 30; i++) g.updatePlaying(1 / 60); });
 

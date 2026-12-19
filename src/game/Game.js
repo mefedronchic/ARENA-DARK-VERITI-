@@ -475,8 +475,8 @@ export class Game {
     document.addEventListener('fullscreenchange', onFs);
   }
 
-  // Захват клавиатуры: в полном экране Keyboard Lock перехватывает Ctrl+W/T/N,
-  // иначе сочетание «присед (Ctrl) + вперёд (W)» закрывает вкладку браузера
+  // Захват клавиатуры: в полном экране Keyboard Lock перехватывает Ctrl+W/T/N —
+  // браузер не отдаёт эти сочетания странице, а Ctrl в игре больше ничего не делает
   _grabKeyboard() {
     try {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
