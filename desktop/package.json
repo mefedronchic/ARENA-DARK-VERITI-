@@ -3,6 +3,7 @@
   "productName": "Последний лифт",
   "version": "1.0.0",
   "description": "Последний лифт — 3D хоррор от первого лица (Windows/Linux)",
+  "homepage": "https://github.com/mefedronchic/ARENA-DARK-VERITI-",
   "main": "main.cjs",
   "author": "mefedronchic",
   "license": "MIT",

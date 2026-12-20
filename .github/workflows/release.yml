@@ -269,29 +269,38 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease bundleRelease --no-daemon
 
-      - name: Приведение имён артефактов
+      - name: APK по ABI из AAB (bundletool) и имена артефактов
         run: |
           set -euo pipefail
           V="${{ steps.ver.outputs.version }}"
           OUT=release-assets
           mkdir -p "$OUT"
-          APK=android/app/build/outputs/apk/release
-          LISTING=$(find android/app/build/outputs -type f 2>/dev/null | sort | tr '\n' '~')
-          echo "::notice::Android outputs :: ${LISTING}"
-          ls -la "$APK" || true
-          rename() {
-            local src="$1" dst="$2"
-            if [ ! -f "$src" ]; then
-              echo "::error::RENAME FAILED: нет файла ${src} | outputs: ${LISTING}"
-              exit 1
-            fi
-            cp "$src" "$dst"
-          }
-          rename "$APK/app-universal-release.apk"  "$OUT/Последний-лифт-${V}-Android-Universal.apk"
-          rename "$APK/app-arm64-v8a-release.apk"   "$OUT/Последний-лифт-${V}-Android-arm64-v8a.apk"
-          rename "$APK/app-armeabi-v7a-release.apk" "$OUT/Последний-лифт-${V}-Android-armeabi-v7a.apk"
-          [ -f "$APK/app-x86_64-release.apk" ] && cp "$APK/app-x86_64-release.apk" "$OUT/Последний-лифт-${V}-Android-x86_64.apk" || true
-          rename android/app/build/outputs/bundle/release/app-release.aab "$OUT/Последний-лифт-${V}-Android.aab"
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          if [ ! -f "$AAB" ]; then
+            echo "::error::AAB не найден: ${AAB} | $(find android/app/build/outputs -type f | tr '\n' '~')"
+            exit 1
+          fi
+          # подписанный AAB → набор standalone-APK по конфигурациям устройств
+          BT=1.17.2
+          curl -fsSL -o /tmp/bundletool.jar \
+            "https://github.com/google/bundletool/releases/download/${BT}/bundletool-all-${BT}.jar"
+          java -jar /tmp/bundletool.jar build-apks \
+            --bundle="$AAB" \
+            --output=/tmp/game.apks \
+            --overwrite \
+            --mode=standalone \
+            --ks="$ANDROID_KEYSTORE_PATH" \
+            --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD" \
+            --ks-key-alias="$ANDROID_KEY_ALIAS" \
+            --key-pass="pass:$ANDROID_KEY_PASSWORD"
+          rm -rf /tmp/apks && mkdir -p /tmp/apks
+          unzip -q /tmp/game.apks -d /tmp/apks
+          echo "::notice::bundletool outputs :: $(ls /tmp/apks | tr '\n' '~')"
+          cp /tmp/apks/standalone-arm64_v8a.apk    "$OUT/Последний-лифт-${V}-Android-arm64-v8a.apk"
+          cp /tmp/apks/standalone-armeabi_v7a.apk  "$OUT/Последний-лифт-${V}-Android-armeabi-v7a.apk"
+          cp /tmp/apks/standalone-x86_64.apk       "$OUT/Последний-лифт-${V}-Android-x86_64.apk"
+          cp /tmp/apks/standalone-universal.apk    "$OUT/Последний-лифт-${V}-Android-Universal.apk"
+          cp "$AAB" "$OUT/Последний-лифт-${V}-Android.aab"
 
       - name: Публикация артефактов
         uses: actions/upload-artifact@v4
