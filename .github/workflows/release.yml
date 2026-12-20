@@ -1,0 +1,430 @@
+name: Release
+
+# Сборка всех платформ + публикация GitHub Release.
+# - push тега vX.Y.Z  → сборка, тесты, публикация релиза с артефактами и SHA256SUMS
+# - workflow_dispatch  → только сборка и артефакты (без публикации)
+# Секреты (только GitHub Secrets): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Без них APK подписывается временным CI-ключом.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ──────────────────────────── Linux ────────────────────────────
+  linux:
+    name: Linux (x86_64 + arm64)
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Клонирование
+        uses: actions/checkout@v4
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Кэш Electron
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: electron-linux-${{ hashFiles('desktop/package-lock.json') }}
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Определение версии
+        id: ver
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME}"; else V="v$(node -p "require('./package.json').version")"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Версия: $V"
+
+      - name: Сборка игры (Vite + single-file)
+        run: |
+          npm run build
+          npm run single
+
+      - name: Зависимости десктопной оболочки
+        working-directory: desktop
+        run: npm ci
+
+      - name: Установка версии в desktop
+        run: node scripts/set-version.mjs "${{ steps.ver.outputs.version }}"
+
+      - name: Подготовка файлов оболочки
+        run: cp "Последний-лифт.html" "desktop/Последний-лифт.html"
+
+      - name: Сборка пакетов (AppImage, deb, dir)
+        run: |
+          set -o pipefail
+          (cd desktop && npx electron-builder --linux --x64 --arm64 --publish never) 2>&1 | tee eb.log || {
+            echo "::error::LINUX-BUILD FAILED :: $(tr '\n' '~' < eb.log | tail -c 3000)"
+            exit 1
+          }
+
+      - name: Smoke-тест приложения (Electron + xvfb)
+        run: |
+          command -v xvfb-run > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb)
+          set -o pipefail
+          (cd desktop && ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a npm run smoke) 2>&1 | tee smoke.log || {
+            echo "::error::LINUX-SMOKE FAILED :: $(tr '\n' '~' < smoke.log | tail -c 3000)"
+            exit 1
+          }
+
+      - name: tar.gz-дистрибутивы
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          V="${{ steps.ver.outputs.version }}"
+          tar -C desktop/dist -czf "release-assets/The-Last-Elevator-${V}-Linux-x86_64.tar.gz" linux-unpacked
+          tar -C desktop/dist -czf "release-assets/The-Last-Elevator-${V}-Linux-arm64.tar.gz" linux-arm64-unpacked
+
+      - name: Приведение имён артефактов
+        run: |
+          node scripts/package-artifacts.mjs --platform linux --version "${{ steps.ver.outputs.version }}" --out release-assets
+          cp "Последний-лифт.html" "release-assets/The-Last-Elevator-${{ steps.ver.outputs.version }}.html"
+
+      - name: Публикация артефактов
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: release-assets/
+          retention-days: 5
+          if-no-files-found: error
+
+  # ──────────────────────────── Windows ──────────────────────────
+  windows:
+    name: Windows (x64 + arm64)
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Клонирование
+        uses: actions/checkout@v4
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Кэш Electron
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-windows-${{ hashFiles('desktop/package-lock.json') }}
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Определение версии
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME}"; else V="v$(node -p "require('./package.json').version")"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Версия: $V"
+
+      - name: Сборка игры (Vite + single-file)
+        shell: bash
+        run: |
+          set -o pipefail
+          { npm run build && npm run single; } 2>&1 | tee build.log || {
+            echo "::error::WIN-BUILD FAILED :: $(tr '\n' '~' < build.log | tail -c 3000)"
+            exit 1
+          }
+
+      - name: Зависимости десктопной оболочки
+        working-directory: desktop
+        run: npm ci
+
+      - name: Установка версии в desktop
+        run: node scripts/set-version.mjs "${{ steps.ver.outputs.version }}"
+
+      - name: Подготовка файлов оболочки
+        shell: bash
+        run: cp "Последний-лифт.html" "desktop/Последний-лифт.html"
+
+      - name: Сборка пакетов (Setup + Portable)
+        shell: bash
+        run: |
+          set -o pipefail
+          (cd desktop && npx electron-builder --win --x64 --arm64 --publish never) 2>&1 | tee eb-win.log || {
+            echo "::error::WIN-PACKAGE FAILED :: $(tr '\n' '~' < eb-win.log | tail -c 3000)"
+            exit 1
+          }
+
+      - name: Smoke-тест приложения (Electron)
+        working-directory: desktop
+        run: npx electron . --smoke
+
+      - name: Приведение имён артефактов
+        shell: bash
+        run: |
+          node scripts/package-artifacts.mjs --platform windows --version "${{ steps.ver.outputs.version }}" --out release-assets
+          cp "Последний-лифт.html" "release-assets/The-Last-Elevator-${{ steps.ver.outputs.version }}.html"
+
+      - name: Публикация артефактов
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: release-assets/
+          retention-days: 5
+          if-no-files-found: error
+
+  # ──────────────────────────── Android ──────────────────────────
+  android:
+    name: Android (APK + AAB)
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Клонирование
+        uses: actions/checkout@v4
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Кэш Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle', 'android/variables.gradle') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Определение версии
+        id: ver
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME}"; else V="v$(node -p "require('./package.json').version")"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Версия: $V"
+
+      - name: Сборка игры (Vite)
+        run: npm run build
+
+      - name: Установка версии
+        run: node scripts/set-version.mjs "${{ steps.ver.outputs.version }}"
+
+      - name: Подготовка подписи APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/release.jks"
+          if [ -n "${KS_B64:-}" ]; then
+            printf '%s' "$KS_B64" | base64 -d > "$KS"
+            PASS="${KS_PASS:?ANDROID_KEYSTORE_PASSWORD обязателен при наличии ANDROID_KEYSTORE_BASE64}"
+            ALIAS="${KS_ALIAS:?ANDROID_KEY_ALIAS обязателен при наличии ANDROID_KEYSTORE_BASE64}"
+            KPASS="${KEY_PASS:-$PASS}"
+            echo "Подпись: ключ из GitHub Secrets"
+          else
+            echo "::warning::Секреты подписи Android не заданы — APK подписывается временным ключом CI (не подходит для Google Play, подходит для установки и тестов)"
+            PASS="$(openssl rand -hex 16)"
+            KPASS="$PASS"
+            ALIAS="ci-release"
+            keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 30 \
+              -dname "CN=CI Release, OU=LastElevator, C=RU" > /dev/null 2>&1
+            echo "::add-mask::$PASS"
+          fi
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KS"
+            echo "ANDROID_KEYSTORE_PASSWORD=$PASS"
+            echo "ANDROID_KEY_ALIAS=$ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KPASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Синхронизация веб-ресурсов (Capacitor)
+        run: npx cap sync android
+
+      - name: Сборка APK (по ABI) и AAB
+        working-directory: android
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: APK по ABI из AAB (bundletool) и имена артефактов
+        run: |
+          set -euo pipefail
+          V="${{ steps.ver.outputs.version }}"
+          OUT=release-assets
+          mkdir -p "$OUT"
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          if [ ! -f "$AAB" ]; then
+            echo "::error::AAB не найден: ${AAB} | $(find android/app/build/outputs -type f | tr '\n' '~')"
+            exit 1
+          fi
+          # подписанный AAB → набор standalone-APK по конфигурациям устройств
+          BT=1.17.2
+          curl -fsSL -o /tmp/bundletool.jar \
+            "https://github.com/google/bundletool/releases/download/${BT}/bundletool-all-${BT}.jar"
+          bt() {
+            if ! java -jar /tmp/bundletool.jar "$@" 2>&1 | tee -a /tmp/bt.log; then
+              echo "::error::BUNDLETOOL FAILED :: $(tr '\n' '~' < /tmp/bt.log | tail -c 3000)"
+              exit 1
+            fi
+          }
+          KSARGS=(--ks="$ANDROID_KEYSTORE_PATH"
+                  --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD"
+                  --ks-key-alias="$ANDROID_KEY_ALIAS"
+                  --key-pass="pass:$ANDROID_KEY_PASSWORD"
+                  --overwrite)
+          : > /tmp/bt.log
+          # per-ABI: устройство-спека на каждый ABI → один подписанный APK
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            printf '{"sdkVersion":33,"screenDensity":480,"supportedAbis":["%s"],"supportedLocales":["en"]}' "$ABI" > "/tmp/spec-$ABI.json"
+            bt build-apks --bundle="$AAB" --output="/tmp/$ABI.apks" \
+              --mode=DEFAULT --device-spec="/tmp/spec-$ABI.json" "${KSARGS[@]}"
+            rm -rf "/tmp/x-$ABI" && mkdir -p "/tmp/x-$ABI"
+            unzip -q "/tmp/$ABI.apks" -d "/tmp/x-$ABI"
+            mapfile -t FILES < <(find "/tmp/x-$ABI" -name '*.apk' | sort)
+            echo "::notice::apks($ABI) :: $(find "/tmp/x-$ABI" | sort | tr '\n' '~')"
+            if [ "${#FILES[@]}" -ne 1 ]; then
+              echo "::error::APK($ABI): ожидался 1 файл, найдено ${#FILES[@]}: ${FILES[*]}"
+              exit 1
+            fi
+            cp "${FILES[0]}" "$OUT/The-Last-Elevator-${V}-Android-$ABI.apk"
+          done
+          # универсальный APK
+          bt build-apks --bundle="$AAB" --output=/tmp/uni.apks --mode=UNIVERSAL "${KSARGS[@]}"
+          rm -rf /tmp/x-uni && mkdir -p /tmp/x-uni
+          unzip -q /tmp/uni.apks -d /tmp/x-uni
+          mapfile -t UFILES < <(find /tmp/x-uni -name '*.apk' | sort)
+          echo "::notice::apks(universal) :: $(find /tmp/x-uni | sort | tr '\n' '~')"
+          if [ "${#UFILES[@]}" -ne 1 ]; then
+            echo "::error::UNIVERSAL: ожидался 1 APK, найдено ${#UFILES[@]}: ${UFILES[*]}"
+            exit 1
+          fi
+          cp "${UFILES[0]}" "$OUT/The-Last-Elevator-${V}-Android-Universal.apk"
+          cp "$AAB" "$OUT/The-Last-Elevator-${V}-Android.aab"
+
+      - name: Публикация артефактов
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: release-assets/
+          retention-days: 5
+          if-no-files-found: error
+
+  # ──────────────────────────── Публикация ───────────────────────
+  publish:
+    name: Публикация GitHub Release
+    needs: [linux, windows, android]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Клонирование
+        uses: actions/checkout@v4
+
+      - name: Скачивание артефактов всех платформ
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Проверка полноты и SHA-256
+        run: |
+          set -euo pipefail
+          cd artifacts
+          echo "Содержимое релиза:"
+          ls -la
+          # обязательные файлы
+          V="${GITHUB_REF_NAME}"
+          for f in \
+            "The-Last-Elevator-${V}-Windows-x64-Setup.exe" \
+            "The-Last-Elevator-${V}-Windows-x64-Portable.zip" \
+            "The-Last-Elevator-${V}-Windows-arm64-Setup.exe" \
+            "The-Last-Elevator-${V}-Linux-x86_64.AppImage" \
+            "The-Last-Elevator-${V}-Linux-amd64.deb" \
+            "The-Last-Elevator-${V}-Linux-x86_64.tar.gz" \
+            "The-Last-Elevator-${V}-Linux-arm64.AppImage" \
+            "The-Last-Elevator-${V}-Android-Universal.apk" \
+            "The-Last-Elevator-${V}-Android-arm64-v8a.apk" \
+            "The-Last-Elevator-${V}-Android-armeabi-v7a.apk" \
+            "The-Last-Elevator-${V}-Android.aab" \
+            "The-Last-Elevator-${V}.html"; do
+            if [ ! -f "$f" ]; then echo "::error::Отсутствует обязательный артефакт: $f"; exit 1; fi
+            if [ ! -s "$f" ]; then echo "::error::Пустой артефакт: $f"; exit 1; fi
+          done
+          sha256sum * > SHA256SUMS.txt
+          echo "SHA256SUMS.txt:"
+          cat SHA256SUMS.txt
+
+      - name: Формирование release notes
+        run: |
+          sed "s/{{VERSION}}/${GITHUB_REF_NAME}/g" docs/release-notes-template.md > notes.md
+          head -20 notes.md
+
+      - name: Создание/обновление релиза
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "::notice::PUBLISH: проверка существования релиза"
+          if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+            echo "::notice::PUBLISH: релиз есть — очистка устаревших артефактов"
+            gh api "/repos/${GITHUB_REPOSITORY}/releases" \
+              --jq ".[] | select(.tag_name == \"${GITHUB_REF_NAME}\") | .assets[].id" > /tmp/ids.txt \
+              || { echo "::error::PUBLISH: не удалось получить список артефактов"; exit 1; }
+            while read -r id; do
+              [ -z "$id" ] && continue
+              NAME=$(gh api "/repos/${GITHUB_REPOSITORY}/releases/assets/${id}" --jq '.name') \
+                || { echo "::error::PUBLISH: не удалось получить артефакт id=$id"; exit 1; }
+              case "$NAME" in
+                The-Last-Elevator-*|SHA256SUMS.txt) echo "в порядке: $NAME" ;;
+                *) echo "Удаление устаревшего: $NAME (id=$id)"
+                   gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/releases/assets/${id}" > /dev/null \
+                     || { echo "::error::PUBLISH: не удалось удалить id=$id ($NAME)"; exit 1; } ;;
+              esac
+            done < /tmp/ids.txt
+            echo "::notice::PUBLISH: загрузка новых артефактов"
+            gh release upload "${GITHUB_REF_NAME}" artifacts/* --clobber \
+              || { echo "::error::PUBLISH: ошибка загрузки артефактов"; exit 1; }
+            gh release edit "${GITHUB_REF_NAME}" --title "Последний лифт ${GITHUB_REF_NAME}" --notes-file notes.md \
+              || { echo "::error::PUBLISH: не удалось обновить описание"; exit 1; }
+          else
+            echo "::notice::PUBLISH: релиза нет — создание"
+            gh release create "${GITHUB_REF_NAME}" artifacts/* \
+              --title "Последний лифт ${GITHUB_REF_NAME}" \
+              --notes-file notes.md \
+              || { echo "::error::PUBLISH: ошибка создания релиза"; exit 1; }
+          fi
+          # страховка: релиз обязан быть опубликован (не draft)
+          gh release edit "${GITHUB_REF_NAME}" --draft=false > /dev/null \
+            || { echo "::error::PUBLISH: не удалось опубликовать релиз"; exit 1; }
+          echo "::notice::PUBLISH: ГОТОВО"
+          echo "Релиз опубликован:"
+          gh release view "${GITHUB_REF_NAME}" --json url,assets --jq '.url, (.assets[] | .name)'
