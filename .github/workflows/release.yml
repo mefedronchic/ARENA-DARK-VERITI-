@@ -308,16 +308,25 @@ jobs:
               --mode=DEFAULT --device-spec="/tmp/spec-$ABI.json" "${KSARGS[@]}"
             rm -rf "/tmp/x-$ABI" && mkdir -p "/tmp/x-$ABI"
             unzip -q "/tmp/$ABI.apks" -d "/tmp/x-$ABI"
-            echo "::notice::apks($ABI) :: $(ls "/tmp/x-$ABI" | tr '\n' '~')"
-            APKFILE=$(ls "/tmp/x-$ABI"/*.apk | head -1)
-            cp "$APKFILE" "$OUT/Последний-лифт-${V}-Android-$ABI.apk"
+            mapfile -t FILES < <(find "/tmp/x-$ABI" -name '*.apk' | sort)
+            echo "::notice::apks($ABI) :: $(find "/tmp/x-$ABI" | sort | tr '\n' '~')"
+            if [ "${#FILES[@]}" -ne 1 ]; then
+              echo "::error::APK($ABI): ожидался 1 файл, найдено ${#FILES[@]}: ${FILES[*]}"
+              exit 1
+            fi
+            cp "${FILES[0]}" "$OUT/Последний-лифт-${V}-Android-$ABI.apk"
           done
           # универсальный APK
           bt build-apks --bundle="$AAB" --output=/tmp/uni.apks --mode=UNIVERSAL "${KSARGS[@]}"
           rm -rf /tmp/x-uni && mkdir -p /tmp/x-uni
           unzip -q /tmp/uni.apks -d /tmp/x-uni
-          echo "::notice::apks(universal) :: $(ls /tmp/x-uni | tr '\n' '~')"
-          cp /tmp/x-uni/universal.apk "$OUT/Последний-лифт-${V}-Android-Universal.apk"
+          mapfile -t UFILES < <(find /tmp/x-uni -name '*.apk' | sort)
+          echo "::notice::apks(universal) :: $(find /tmp/x-uni | sort | tr '\n' '~')"
+          if [ "${#UFILES[@]}" -ne 1 ]; then
+            echo "::error::UNIVERSAL: ожидался 1 APK, найдено ${#UFILES[@]}: ${UFILES[*]}"
+            exit 1
+          fi
+          cp "${UFILES[0]}" "$OUT/Последний-лифт-${V}-Android-Universal.apk"
           cp "$AAB" "$OUT/Последний-лифт-${V}-Android.aab"
 
       - name: Публикация артефактов
