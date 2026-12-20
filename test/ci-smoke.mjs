@@ -47,7 +47,8 @@ if (!up) { console.error('СЕРВЕР НЕ ПОДНЯЛСЯ'); killServer(); pr
 // ---------- 3. запуск браузера ----------
 console.log('[3/4] запуск браузера');
 const useChrome = process.env.SMOKE_BROWSER === 'chrome';
-const baseArgs = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'];
+const baseArgs = ['--no-sandbox', '--disable-dev-shm-usage',
+  '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
 async function launchWithFallback() {
   if (useChrome) {
@@ -93,17 +94,25 @@ page.on('dialog', (d) => d.accept().catch(() => {}));
 // ---------- 4. сценарий ----------
 console.log('[4/4] сценарий: меню -> новая игра');
 await page.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-await page.waitForFunction(() => window.__game && window.__game.ui, { timeout: 45000 })
-  .catch(() => fail('window.__game не появился'));
+const gameReady = await page.waitForFunction(() => window.__game && window.__game.ui,
+  { timeout: 45000 }).then(() => true).catch(() => false);
+if (!gameReady) {
+  const bodyText = await page.evaluate(() => document.body.innerText.slice(0, 400)).catch(() => '?');
+  const errs = await page.evaluate(() => (window.__lastWebGLError || 'нет данных')).catch(() => '?');
+  fail(`window.__game не появился. Страница: ${JSON.stringify(bodyText)} | WebGL: ${errs}`);
+}
 
 await page.evaluate(() => {
-  window.__game.__frozen = false;
-  window.__game._frozen = false;
+  if (window.__game) { window.__game.__frozen = false; window.__game._frozen = false; }
 });
 
 // главное меню: 7 кнопок
 const btnCount = await page.$$eval('.menu-btn', (els) => els.length).catch(() => -1);
-if (btnCount >= 7) ok(`главное меню: ${btnCount} кнопок`); else fail(`кнопок меню: ${btnCount} (нужно 7)`);
+if (btnCount >= 7) ok(`главное меню: ${btnCount} кнопок`);
+else {
+  const bodyText = await page.evaluate(() => document.body.innerText.slice(0, 400)).catch(() => '?');
+  fail(`кнопок меню: ${btnCount} (нужно 7). Страница: ${JSON.stringify(bodyText)}`);
+}
 
 // старт новой игры кликом по кнопке (end-to-end)
 await page.evaluate(() => {
