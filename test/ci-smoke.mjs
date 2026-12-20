@@ -47,19 +47,44 @@ if (!up) { console.error('СЕРВЕР НЕ ПОДНЯЛСЯ'); killServer(); pr
 // ---------- 3. запуск браузера ----------
 console.log('[3/4] запуск браузера');
 const useChrome = process.env.SMOKE_BROWSER === 'chrome';
-let launchOpts = { headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] };
-if (useChrome) {
-  launchOpts.channel = 'chrome';
-} else {
-  const { default: chromiumPkg } = await import('@sparticuz/chromium');
-  launchOpts.executablePath = await chromiumPkg.executablePath();
-  launchOpts.args = [...chromiumPkg.args, '--use-gl=angle', '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader', '--no-sandbox'];
-  process.env.LD_LIBRARY_PATH = '/tmp/al2023/lib:/tmp/al2/lib:/tmp/swiftshader';
-}
-console.log('  браузер:', useChrome ? 'системный Chrome' : 'sparticuz chromium');
+const baseArgs = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'];
 
-const browser = await chromium.launch(launchOpts);
+async function launchWithFallback() {
+  if (useChrome) {
+    // 1) канал chrome (предустановлен на GitHub runners)
+    try {
+      const b = await chromium.launch({ headless: true, channel: 'chrome', args: baseArgs });
+      console.log('  браузер: системный Chrome (channel)');
+      return b;
+    } catch (e) { console.log('  channel chrome не запустился:', String(e).slice(0, 200)); }
+    // 2) явный путь
+    const { existsSync } = await import('node:fs');
+    for (const p of ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome',
+      '/opt/google/chrome/chrome', '/usr/bin/chromium-browser', '/usr/bin/chromium']) {
+      if (existsSync(p)) {
+        try {
+          const b = await chromium.launch({ headless: true, executablePath: p, args: baseArgs });
+          console.log('  браузер:', p);
+          return b;
+        } catch (e) { console.log('  не запустился', p, String(e).slice(0, 120)); }
+      }
+    }
+    console.log('  Chrome не найден — пробуем sparticuz chromium');
+  }
+  const { default: chromiumPkg } = await import('@sparticuz/chromium');
+  const opts = {
+    headless: true,
+    executablePath: await chromiumPkg.executablePath(),
+    args: [...chromiumPkg.args, '--use-gl=angle', '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader', '--no-sandbox'],
+  };
+  process.env.LD_LIBRARY_PATH = '/tmp/al2023/lib:/tmp/al2/lib:/tmp/swiftshader';
+  const b = await chromium.launch(opts);
+  console.log('  браузер: sparticuz chromium');
+  return b;
+}
+
+const browser = await launchWithFallback();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(String(e)));

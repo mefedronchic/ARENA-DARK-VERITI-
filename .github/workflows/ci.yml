@@ -37,7 +37,18 @@ jobs:
       - name: E2E smoke-тест (системный Chrome)
         env:
           SMOKE_BROWSER: chrome
-        run: node test/ci-smoke.mjs
+        run: |
+          set -o pipefail
+          node test/ci-smoke.mjs 2>&1 | tee smoke-ci.log
+
+      - name: Лог smoke-теста при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-ci-log
+          path: smoke-ci.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Публикация артефактов сборки
         uses: actions/upload-artifact@v4
