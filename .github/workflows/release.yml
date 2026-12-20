@@ -396,7 +396,8 @@ jobs:
           echo "::notice::PUBLISH: проверка существования релиза"
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
             echo "::notice::PUBLISH: релиз есть — очистка устаревших артефактов"
-            gh api "/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" --jq '.assets[].id' > /tmp/ids.txt \
+            gh api "/repos/${GITHUB_REPOSITORY}/releases" \
+              --jq ".[] | select(.tag_name == \"${GITHUB_REF_NAME}\") | .assets[].id" > /tmp/ids.txt \
               || { echo "::error::PUBLISH: не удалось получить список артефактов"; exit 1; }
             while read -r id; do
               [ -z "$id" ] && continue
@@ -421,6 +422,9 @@ jobs:
               --notes-file notes.md \
               || { echo "::error::PUBLISH: ошибка создания релиза"; exit 1; }
           fi
+          # страховка: релиз обязан быть опубликован (не draft)
+          gh release edit "${GITHUB_REF_NAME}" --draft=false > /dev/null \
+            || { echo "::error::PUBLISH: не удалось опубликовать релиз"; exit 1; }
           echo "::notice::PUBLISH: ГОТОВО"
           echo "Релиз опубликован:"
           gh release view "${GITHUB_REF_NAME}" --json url,assets --jq '.url, (.assets[] | .name)'
