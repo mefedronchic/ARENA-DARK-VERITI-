@@ -4,6 +4,7 @@
 // Архитектура определяется по имени файла (arm64/aarch64 → arm64, иначе x64).
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const get = (k) => {
@@ -18,7 +19,7 @@ if (!platform || !version) {
   process.exit(1);
 }
 
-const root = path.resolve(new URL('.', import.meta.url).pathname, '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'desktop/dist');
 const outDir = path.join(root, out);
 fs.mkdirSync(outDir, { recursive: true });

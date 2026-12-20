@@ -3,6 +3,7 @@
 // Обновляет package.json (корень), desktop/package.json и android build.gradle.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const arg = process.argv[2] || '';
 const m = arg.match(/^v?(\d+)\.(\d+)\.(\d+)/);
@@ -14,7 +15,7 @@ const [, ma, mi, pa] = m;
 const version = `${ma}.${mi}.${pa}`;
 const versionCode = Number(ma) * 10000 + Number(mi) * 100 + Number(pa);
 
-const root = path.resolve(new URL('.', import.meta.url).pathname, '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function updateJson(file, fn) {
   const p = path.join(root, file);
