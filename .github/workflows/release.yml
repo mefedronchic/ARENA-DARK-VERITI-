@@ -396,7 +396,7 @@ jobs:
           echo "::notice::PUBLISH: проверка существования релиза"
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
             echo "::notice::PUBLISH: релиз есть — очистка устаревших артефактов"
-            gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets[].id' > /tmp/ids.txt \
+            gh api "/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" --jq '.assets[].id' > /tmp/ids.txt \
               || { echo "::error::PUBLISH: не удалось получить список артефактов"; exit 1; }
             while read -r id; do
               [ -z "$id" ] && continue
