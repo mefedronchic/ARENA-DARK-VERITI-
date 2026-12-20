@@ -90,13 +90,13 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets
           V="${{ steps.ver.outputs.version }}"
-          tar -C desktop/dist -czf "release-assets/Последний-лифт-${V}-Linux-x86_64.tar.gz" linux-unpacked
-          tar -C desktop/dist -czf "release-assets/Последний-лифт-${V}-Linux-arm64.tar.gz" linux-arm64-unpacked
+          tar -C desktop/dist -czf "release-assets/The-Last-Elevator-${V}-Linux-x86_64.tar.gz" linux-unpacked
+          tar -C desktop/dist -czf "release-assets/The-Last-Elevator-${V}-Linux-arm64.tar.gz" linux-arm64-unpacked
 
       - name: Приведение имён артефактов
         run: |
           node scripts/package-artifacts.mjs --platform linux --version "${{ steps.ver.outputs.version }}" --out release-assets
-          cp "Последний-лифт.html" "release-assets/Последний-лифт-${{ steps.ver.outputs.version }}.html"
+          cp "Последний-лифт.html" "release-assets/The-Last-Elevator-${{ steps.ver.outputs.version }}.html"
 
       - name: Публикация артефактов
         uses: actions/upload-artifact@v4
@@ -178,7 +178,7 @@ jobs:
         shell: bash
         run: |
           node scripts/package-artifacts.mjs --platform windows --version "${{ steps.ver.outputs.version }}" --out release-assets
-          cp "Последний-лифт.html" "release-assets/Последний-лифт-${{ steps.ver.outputs.version }}.html"
+          cp "Последний-лифт.html" "release-assets/The-Last-Elevator-${{ steps.ver.outputs.version }}.html"
 
       - name: Публикация артефактов
         uses: actions/upload-artifact@v4
@@ -314,7 +314,7 @@ jobs:
               echo "::error::APK($ABI): ожидался 1 файл, найдено ${#FILES[@]}: ${FILES[*]}"
               exit 1
             fi
-            cp "${FILES[0]}" "$OUT/Последний-лифт-${V}-Android-$ABI.apk"
+            cp "${FILES[0]}" "$OUT/The-Last-Elevator-${V}-Android-$ABI.apk"
           done
           # универсальный APK
           bt build-apks --bundle="$AAB" --output=/tmp/uni.apks --mode=UNIVERSAL "${KSARGS[@]}"
@@ -326,8 +326,8 @@ jobs:
             echo "::error::UNIVERSAL: ожидался 1 APK, найдено ${#UFILES[@]}: ${UFILES[*]}"
             exit 1
           fi
-          cp "${UFILES[0]}" "$OUT/Последний-лифт-${V}-Android-Universal.apk"
-          cp "$AAB" "$OUT/Последний-лифт-${V}-Android.aab"
+          cp "${UFILES[0]}" "$OUT/The-Last-Elevator-${V}-Android-Universal.apk"
+          cp "$AAB" "$OUT/The-Last-Elevator-${V}-Android.aab"
 
       - name: Публикация артефактов
         uses: actions/upload-artifact@v4
@@ -364,18 +364,18 @@ jobs:
           # обязательные файлы
           V="${GITHUB_REF_NAME}"
           for f in \
-            "Последний-лифт-${V}-Windows-x64-Setup.exe" \
-            "Последний-лифт-${V}-Windows-x64-Portable.zip" \
-            "Последний-лифт-${V}-Windows-arm64-Setup.exe" \
-            "Последний-лифт-${V}-Linux-x86_64.AppImage" \
-            "Последний-лифт-${V}-Linux-amd64.deb" \
-            "Последний-лифт-${V}-Linux-x86_64.tar.gz" \
-            "Последний-лифт-${V}-Linux-arm64.AppImage" \
-            "Последний-лифт-${V}-Android-Universal.apk" \
-            "Последний-лифт-${V}-Android-arm64-v8a.apk" \
-            "Последний-лифт-${V}-Android-armeabi-v7a.apk" \
-            "Последний-лифт-${V}-Android.aab" \
-            "Последний-лифт-${V}.html"; do
+            "The-Last-Elevator-${V}-Windows-x64-Setup.exe" \
+            "The-Last-Elevator-${V}-Windows-x64-Portable.zip" \
+            "The-Last-Elevator-${V}-Windows-arm64-Setup.exe" \
+            "The-Last-Elevator-${V}-Linux-x86_64.AppImage" \
+            "The-Last-Elevator-${V}-Linux-amd64.deb" \
+            "The-Last-Elevator-${V}-Linux-x86_64.tar.gz" \
+            "The-Last-Elevator-${V}-Linux-arm64.AppImage" \
+            "The-Last-Elevator-${V}-Android-Universal.apk" \
+            "The-Last-Elevator-${V}-Android-arm64-v8a.apk" \
+            "The-Last-Elevator-${V}-Android-armeabi-v7a.apk" \
+            "The-Last-Elevator-${V}-Android.aab" \
+            "The-Last-Elevator-${V}.html"; do
             if [ ! -f "$f" ]; then echo "::error::Отсутствует обязательный артефакт: $f"; exit 1; fi
             if [ ! -s "$f" ]; then echo "::error::Пустой артефакт: $f"; exit 1; fi
           done
@@ -394,6 +394,15 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+            # удалить артефакты с некорректными именами (GitHub переписывает
+            # не-ASCII символы) и любые устаревшие файлы прошлых попыток
+            gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets[].name' | while read -r a; do
+              case "$a" in
+                The-Last-Elevator-*|SHA256SUMS.txt) ;;
+                *) echo "Удаление устаревшего артефакта: $a"
+                   gh release delete-asset "${GITHUB_REF_NAME}" "$a" -y ;;
+              esac
+            done
             gh release upload "${GITHUB_REF_NAME}" artifacts/* --clobber
             gh release edit "${GITHUB_REF_NAME}" --title "Последний лифт ${GITHUB_REF_NAME}" --notes-file notes.md
           else

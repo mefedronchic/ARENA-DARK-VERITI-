@@ -4,7 +4,7 @@
 
 ## Windows 10/11 (x64)
 
-**Установщик** `Последний-лифт-…-Windows-x64-Setup.exe`:
+**Установщик** `The-Last-Elevator-…-Windows-x64-Setup.exe`:
 1. Запустите файл — мастер установки (NSIS) откроется без запроса прав
    администратора (установка в профиль пользователя).
 2. Следуйте подсказкам; игра появится в меню «Пуск» и на рабочем столе.
@@ -12,7 +12,7 @@
    приложение не подписано коммерческим сертификатом. Нажмите
    «Сведения» → «Всё равно запустить».
 
-**Портативная версия** `Последний-лифт-…-Windows-x64-Portable.zip`:
+**Портативная версия** `The-Last-Elevator-…-Windows-x64-Portable.zip`:
 распакуйте архив в любую папку и запустите `Последний лифт.exe` —
 установка не нужна.
 
@@ -25,8 +25,8 @@
 
 ### AppImage (Ubuntu, Debian, Fedora, Mint, openSUSE, Arch…)
 ```bash
-chmod +x Последний-лифт-*-x86_64.AppImage
-./Последний-лифт-*-x86_64.AppImage
+chmod +x The-Last-Elevator-*-x86_64.AppImage
+./The-Last-Elevator-*-x86_64.AppImage
 ```
 Если вылезает ошибка про FUSE:
 ```bash
@@ -37,7 +37,7 @@ sudo dnf install fuse-libs       # Fedora
 
 ### deb (Debian/Ubuntu/Mint)
 ```bash
-sudo dpkg -i Последний-лифт-*-amd64.deb
+sudo dpkg -i The-Last-Elevator-*-amd64.deb
 # если dpkg ругается на зависимости:
 sudo apt -f install
 ```
@@ -46,7 +46,7 @@ sudo apt -f install
 
 ### tar.gz (любой дистрибутив, без root)
 ```bash
-tar -xzf Последний-лифт-*-x86_64.tar.gz
+tar -xzf The-Last-Elevator-*-x86_64.tar.gz
 cd linux-unpacked
 ./Последний\ лифт
 ```
@@ -66,7 +66,7 @@ cd linux-unpacked
 
 ## Браузер (без установки)
 
-Скачайте `Последний-лифт-….html` и откройте двойным кликом в
+Скачайте `The-Last-Elevator-….html` и откройте двойным кликом в
 Chrome/Edge/Firefox/Safari с поддержкой WebGL2. Интернет не нужен.
 
 ## Проверка подписи/контрольных сумм

@@ -24,7 +24,7 @@ const dist = path.join(root, 'desktop/dist');
 const outDir = path.join(root, out);
 fs.mkdirSync(outDir, { recursive: true });
 
-const NAME = 'Последний-лифт';
+const NAME = 'The-Last-Elevator';
 const files = fs.existsSync(dist) ? fs.readdirSync(dist) : [];
 const copied = [];
 

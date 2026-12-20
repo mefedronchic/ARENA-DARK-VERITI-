@@ -24,12 +24,12 @@ Android 7.0+ (arm64-v8a, armeabi-v7a, x86_64: APK/AAB) · любой брауз�
 
 | Платформа | Файл |
 |---|---|
-| Windows 10/11 x64 | `Последний-лифт-…-Windows-x64-Setup.exe` (или `-Portable.zip`) |
-| Windows 11 ARM | `Последний-лифт-…-Windows-arm64-Setup.exe` |
-| Linux x86_64 | `Последний-лифт-…-Linux-x86_64.AppImage` / `-Linux-amd64.deb` / `-Linux-x86_64.tar.gz` |
-| Linux arm64 | `Последний-лифт-…-Linux-arm64.AppImage` |
-| Android | `Последний-лифт-…-Android-arm64-v8a.apk` (или `-Universal.apk`, `.aab` для Play) |
-| Браузер | `Последний-лифт-….html` — открыть двойным кликом |
+| Windows 10/11 x64 | `The-Last-Elevator-…-Windows-x64-Setup.exe` (или `-Portable.zip`) |
+| Windows 11 ARM | `The-Last-Elevator-…-Windows-arm64-Setup.exe` |
+| Linux x86_64 | `The-Last-Elevator-…-Linux-x86_64.AppImage` / `-Linux-amd64.deb` / `-Linux-x86_64.tar.gz` |
+| Linux arm64 | `The-Last-Elevator-…-Linux-arm64.AppImage` |
+| Android | `The-Last-Elevator-…-Android-arm64-v8a.apk` (или `-Universal.apk`, `.aab` для Play) |
+| Браузер | `The-Last-Elevator-….html` — открыть двойным кликом |
 | Проверка | `SHA256SUMS.txt` — `sha256sum -c SHA256SUMS.txt --ignore-missing` |
 
 Подробные шаги установки — [INSTALL.md](INSTALL.md).

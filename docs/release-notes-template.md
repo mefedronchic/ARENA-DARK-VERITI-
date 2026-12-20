@@ -26,18 +26,18 @@
 
 | Файл | Платформа | Архитектура | Формат |
 |---|---|---|---|
-| [Последний-лифт-{{VERSION}}-Windows-x64-Setup.exe](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Windows-x64-Setup.exe) | Windows 10/11 | x64 | Установщик |
-| [Последний-лифт-{{VERSION}}-Windows-x64-Portable.zip](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Windows-x64-Portable.zip) | Windows 10/11 | x64 | Портативный |
-| [Последний-лифт-{{VERSION}}-Windows-arm64-Setup.exe](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Windows-arm64-Setup.exe) | Windows 11 на ARM | arm64 | Установщик |
-| [Последний-лифт-{{VERSION}}-Linux-x86_64.AppImage](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Linux-x86_64.AppImage) | Linux (любой дистрибутив) | x86_64 | AppImage |
-| [Последний-лифт-{{VERSION}}-Linux-amd64.deb](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Linux-amd64.deb) | Debian/Ubuntu/Mint | amd64 | deb |
-| [Последний-лифт-{{VERSION}}-Linux-x86_64.tar.gz](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Linux-x86_64.tar.gz) | Linux (любой дистрибутив) | x86_64 | tar.gz |
-| [Последний-лифт-{{VERSION}}-Linux-arm64.AppImage](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Linux-arm64.AppImage) | Linux на ARM | arm64 | AppImage |
-| [Последний-лифт-{{VERSION}}-Android-Universal.apk](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Android-Universal.apk) | Android 7.0+ | все | APK |
-| [Последний-лифт-{{VERSION}}-Android-arm64-v8a.apk](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Android-arm64-v8a.apk) | Android 7.0+ | arm64-v8a | APK |
-| [Последний-лифт-{{VERSION}}-Android-armeabi-v7a.apk](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Android-armeabi-v7a.apk) | Android 7.0+ | 32-бит ARM | APK |
-| [Последний-лифт-{{VERSION}}-Android.aab](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}-Android.aab) | Google Play | все | AAB |
-| [Последний-лифт-{{VERSION}}.html](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/Последний-лифт-{{VERSION}}.html) | Браузер / ОС без установки | любые | один HTML-файл |
+| [The-Last-Elevator-{{VERSION}}-Windows-x64-Setup.exe](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Windows-x64-Setup.exe) | Windows 10/11 | x64 | Установщик |
+| [The-Last-Elevator-{{VERSION}}-Windows-x64-Portable.zip](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Windows-x64-Portable.zip) | Windows 10/11 | x64 | Портативный |
+| [The-Last-Elevator-{{VERSION}}-Windows-arm64-Setup.exe](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Windows-arm64-Setup.exe) | Windows 11 на ARM | arm64 | Установщик |
+| [The-Last-Elevator-{{VERSION}}-Linux-x86_64.AppImage](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Linux-x86_64.AppImage) | Linux (любой дистрибутив) | x86_64 | AppImage |
+| [The-Last-Elevator-{{VERSION}}-Linux-amd64.deb](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Linux-amd64.deb) | Debian/Ubuntu/Mint | amd64 | deb |
+| [The-Last-Elevator-{{VERSION}}-Linux-x86_64.tar.gz](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Linux-x86_64.tar.gz) | Linux (любой дистрибутив) | x86_64 | tar.gz |
+| [The-Last-Elevator-{{VERSION}}-Linux-arm64.AppImage](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Linux-arm64.AppImage) | Linux на ARM | arm64 | AppImage |
+| [The-Last-Elevator-{{VERSION}}-Android-Universal.apk](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Android-Universal.apk) | Android 7.0+ | все | APK |
+| [The-Last-Elevator-{{VERSION}}-Android-arm64-v8a.apk](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Android-arm64-v8a.apk) | Android 7.0+ | arm64-v8a | APK |
+| [The-Last-Elevator-{{VERSION}}-Android-armeabi-v7a.apk](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Android-armeabi-v7a.apk) | Android 7.0+ | 32-бит ARM | APK |
+| [The-Last-Elevator-{{VERSION}}-Android.aab](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}-Android.aab) | Google Play | все | AAB |
+| [The-Last-Elevator-{{VERSION}}.html](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/download/{{VERSION}}/The-Last-Elevator-{{VERSION}}.html) | Браузер / ОС без установки | любые | один HTML-файл |
 | SHA256SUMS.txt | все | — | контрольные суммы |
 
 ## Установка
@@ -49,9 +49,9 @@
    «Сведения» → «Всё равно запустить» (приложение не подписано сертификатом).
 
 ### Linux
-- **AppImage**: `chmod +x Последний-лифт-*.AppImage && ./Последний-лифт-*.AppImage`
+- **AppImage**: `chmod +x The-Last-Elevator-*.AppImage && ./The-Last-Elevator-*.AppImage`
   (для GNOME/KDE включите интеграцию FUSE: `sudo apt install libfuse2-64` или `libfuse2`).
-- **deb**: `sudo dpkg -i Последний-лифт-*-amd64.deb` (при недостатке зависимостей —
+- **deb**: `sudo dpkg -i The-Last-Elevator-*-amd64.deb` (при недостатке зависимостей —
   `sudo apt -f install`).
 - **tar.gz**: распакуйте и запустите `./Последний лифт` из каталога.
 
@@ -61,7 +61,7 @@
 2. Для Google Play используйте AAB.
 
 ### Браузер
-Откройте `Последний-лифт-{{VERSION}}.html` двойным кликом — компиляция не нужна.
+Откройте `The-Last-Elevator-{{VERSION}}.html` двойным кликом — компиляция не нужна.
 
 ## Системные требования
 
@@ -94,7 +94,7 @@
 sha256sum -c SHA256SUMS.txt --ignore-missing
 
 # Windows (PowerShell)
-Get-FileHash .\Последний-лифт-{{VERSION}}-Windows-x64-Setup.exe -Algorithm SHA256
+Get-FileHash .\The-Last-Elevator-{{VERSION}}-Windows-x64-Setup.exe -Algorithm SHA256
 ```
 
 Сравните вывод с соответствующей строкой в `SHA256SUMS.txt`.
