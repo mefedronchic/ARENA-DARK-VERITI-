@@ -80,7 +80,7 @@ jobs:
         run: |
           command -v xvfb-run > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb)
           set -o pipefail
-          (cd desktop && xvfb-run -a npm run smoke) 2>&1 | tee smoke.log || {
+          (cd desktop && ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a npm run smoke) 2>&1 | tee smoke.log || {
             echo "::error::LINUX-SMOKE FAILED :: $(tr '\n' '~' < smoke.log | tail -c 3000)"
             exit 1
           }
@@ -289,25 +289,35 @@ jobs:
           BT=1.17.2
           curl -fsSL -o /tmp/bundletool.jar \
             "https://github.com/google/bundletool/releases/download/${BT}/bundletool-all-${BT}.jar"
-          if ! java -jar /tmp/bundletool.jar build-apks \
-            --bundle="$AAB" \
-            --output=/tmp/game.apks \
-            --overwrite \
-            --mode=standalone \
-            --ks="$ANDROID_KEYSTORE_PATH" \
-            --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD" \
-            --ks-key-alias="$ANDROID_KEY_ALIAS" \
-            --key-pass="pass:$ANDROID_KEY_PASSWORD" 2>&1 | tee /tmp/bt.log; then
-            echo "::error::BUNDLETOOL FAILED :: $(tr '\n' '~' < /tmp/bt.log | tail -c 3000)"
-            exit 1
-          fi
-          rm -rf /tmp/apks && mkdir -p /tmp/apks
-          unzip -q /tmp/game.apks -d /tmp/apks
-          echo "::notice::bundletool outputs :: $(ls /tmp/apks | tr '\n' '~')"
-          cp /tmp/apks/standalone-arm64_v8a.apk    "$OUT/Последний-лифт-${V}-Android-arm64-v8a.apk"
-          cp /tmp/apks/standalone-armeabi_v7a.apk  "$OUT/Последний-лифт-${V}-Android-armeabi-v7a.apk"
-          cp /tmp/apks/standalone-x86_64.apk       "$OUT/Последний-лифт-${V}-Android-x86_64.apk"
-          cp /tmp/apks/standalone-universal.apk    "$OUT/Последний-лифт-${V}-Android-Universal.apk"
+          bt() {
+            if ! java -jar /tmp/bundletool.jar "$@" 2>&1 | tee -a /tmp/bt.log; then
+              echo "::error::BUNDLETOOL FAILED :: $(tr '\n' '~' < /tmp/bt.log | tail -c 3000)"
+              exit 1
+            fi
+          }
+          KSARGS=(--ks="$ANDROID_KEYSTORE_PATH"
+                  --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD"
+                  --ks-key-alias="$ANDROID_KEY_ALIAS"
+                  --key-pass="pass:$ANDROID_KEY_PASSWORD"
+                  --overwrite)
+          : > /tmp/bt.log
+          # per-ABI: устройство-спека на каждый ABI → один подписанный APK
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            printf '{"sdkVersion":33,"screenDensity":480,"supportedAbis":["%s"]}' "$ABI" > "/tmp/spec-$ABI.json"
+            bt build-apks --bundle="$AAB" --output="/tmp/$ABI.apks" \
+              --mode=DEFAULT --device-spec="/tmp/spec-$ABI.json" "${KSARGS[@]}"
+            rm -rf "/tmp/x-$ABI" && mkdir -p "/tmp/x-$ABI"
+            unzip -q "/tmp/$ABI.apks" -d "/tmp/x-$ABI"
+            echo "::notice::apks($ABI) :: $(ls "/tmp/x-$ABI" | tr '\n' '~')"
+            APKFILE=$(ls "/tmp/x-$ABI"/*.apk | head -1)
+            cp "$APKFILE" "$OUT/Последний-лифт-${V}-Android-$ABI.apk"
+          done
+          # универсальный APK
+          bt build-apks --bundle="$AAB" --output=/tmp/uni.apks --mode=UNIVERSAL "${KSARGS[@]}"
+          rm -rf /tmp/x-uni && mkdir -p /tmp/x-uni
+          unzip -q /tmp/uni.apks -d /tmp/x-uni
+          echo "::notice::apks(universal) :: $(ls /tmp/x-uni | tr '\n' '~')"
+          cp /tmp/x-uni/universal.apk "$OUT/Последний-лифт-${V}-Android-Universal.apk"
           cp "$AAB" "$OUT/Последний-лифт-${V}-Android.aab"
 
       - name: Публикация артефактов

@@ -9,7 +9,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "smoke": "electron . --smoke",
+    "smoke": "electron . --smoke --no-sandbox",
     "dist": "electron-builder --publish never"
   },
   "devDependencies": {
