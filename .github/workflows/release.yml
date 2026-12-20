@@ -303,7 +303,7 @@ jobs:
           : > /tmp/bt.log
           # per-ABI: устройство-спека на каждый ABI → один подписанный APK
           for ABI in arm64-v8a armeabi-v7a x86_64; do
-            printf '{"sdkVersion":33,"screenDensity":480,"supportedAbis":["%s"]}' "$ABI" > "/tmp/spec-$ABI.json"
+            printf '{"sdkVersion":33,"screenDensity":480,"supportedAbis":["%s"],"locales":["en"]}' "$ABI" > "/tmp/spec-$ABI.json"
             bt build-apks --bundle="$AAB" --output="/tmp/$ABI.apks" \
               --mode=DEFAULT --device-spec="/tmp/spec-$ABI.json" "${KSARGS[@]}"
             rm -rf "/tmp/x-$ABI" && mkdir -p "/tmp/x-$ABI"
