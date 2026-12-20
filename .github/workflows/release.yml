@@ -393,14 +393,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          trap 'echo "::error::PUBLISH FAILED (строка $LINENO)"' ERR
           if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
-            # удалить артефакты с некорректными именами (GitHub переписывает
-            # не-ASCII символы) и любые устаревшие файлы прошлых попыток
-            gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets[].name' | while read -r a; do
-              case "$a" in
+            # удалить устаревшие артефакты прошлых попыток по ID
+            # (имена начинаются с «-» и ломают разбор аргументов gh)
+            gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets[].id' | while read -r id; do
+              NAME=$(gh api "/repos/${GITHUB_REPOSITORY}/releases/assets/${id}" --jq '.name')
+              case "$NAME" in
                 The-Last-Elevator-*|SHA256SUMS.txt) ;;
-                *) echo "Удаление устаревшего артефакта: $a"
-                   gh release delete-asset "${GITHUB_REF_NAME}" "$a" -y ;;
+                *) echo "Удаление устаревшего артефакта: $NAME (id=$id)"
+                   gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/releases/assets/${id}" > /dev/null ;;
               esac
             done
             gh release upload "${GITHUB_REF_NAME}" artifacts/* --clobber
