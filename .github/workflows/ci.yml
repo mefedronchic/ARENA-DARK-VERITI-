@@ -39,7 +39,10 @@ jobs:
           SMOKE_BROWSER: chrome
         run: |
           set -o pipefail
-          node test/ci-smoke.mjs 2>&1 | tee smoke-ci.log
+          if ! node test/ci-smoke.mjs 2>&1 | tee smoke-ci.log; then
+            echo "::error::CI-SMOKE FAILED :: $(tr '\n' '~' < smoke-ci.log | tail -c 3000)"
+            exit 1
+          fi
 
       - name: Лог smoke-теста при падении
         if: failure()
