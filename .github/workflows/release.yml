@@ -77,8 +77,13 @@ jobs:
           }
 
       - name: Smoke-тест приложения (Electron + xvfb)
-        working-directory: desktop
-        run: xvfb-run -a npm run smoke
+        run: |
+          command -v xvfb-run > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb)
+          set -o pipefail
+          (cd desktop && xvfb-run -a npm run smoke) 2>&1 | tee smoke.log || {
+            echo "::error::LINUX-SMOKE FAILED :: $(tr '\n' '~' < smoke.log | tail -c 3000)"
+            exit 1
+          }
 
       - name: tar.gz-дистрибутивы
         run: |
@@ -284,7 +289,7 @@ jobs:
           BT=1.17.2
           curl -fsSL -o /tmp/bundletool.jar \
             "https://github.com/google/bundletool/releases/download/${BT}/bundletool-all-${BT}.jar"
-          java -jar /tmp/bundletool.jar build-apks \
+          if ! java -jar /tmp/bundletool.jar build-apks \
             --bundle="$AAB" \
             --output=/tmp/game.apks \
             --overwrite \
@@ -292,7 +297,10 @@ jobs:
             --ks="$ANDROID_KEYSTORE_PATH" \
             --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD" \
             --ks-key-alias="$ANDROID_KEY_ALIAS" \
-            --key-pass="pass:$ANDROID_KEY_PASSWORD"
+            --key-pass="pass:$ANDROID_KEY_PASSWORD" 2>&1 | tee /tmp/bt.log; then
+            echo "::error::BUNDLETOOL FAILED :: $(tr '\n' '~' < /tmp/bt.log | tail -c 3000)"
+            exit 1
+          fi
           rm -rf /tmp/apks && mkdir -p /tmp/apks
           unzip -q /tmp/game.apks -d /tmp/apks
           echo "::notice::bundletool outputs :: $(ls /tmp/apks | tr '\n' '~')"

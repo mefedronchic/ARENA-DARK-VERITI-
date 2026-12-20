@@ -6,10 +6,12 @@ const path = require('path');
 const SMOKE = process.argv.includes('--smoke');
 
 if (SMOKE) {
-  // CI-проверка запуска: без GPU и песочницы на раннерах
-  app.commandLine.appendSwitch('disable-gpu');
+  // CI-проверка запуска: программный рендеринг (ANGLE/SwiftShader) без GPU,
+  // disable-gpu НЕ ставим — он отключает WebGL в новых Chromium
   app.commandLine.appendSwitch('no-sandbox');
+  app.commandLine.appendSwitch('use-gl', 'angle');
   app.commandLine.appendSwitch('use-angle', 'swiftshader');
+  app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 }
 
 function createWindow() {
