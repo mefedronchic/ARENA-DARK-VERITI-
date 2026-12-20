@@ -13,6 +13,7 @@ const DEFAULTS = {
   fogDensity: 1.0,          // множитель плотности тумана
   showHints: true,
   invertY: false,
+  touchControls: 'auto',       // auto | on | off — сенсорное управление
 };
 
 export class Settings {

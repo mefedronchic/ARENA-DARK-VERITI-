@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG, FLOOR_NAMES, randomSeed } from '../config.js';
 import { Input } from '../core/Input.js';
 import { Settings } from '../core/Settings.js';
+import { TouchControls } from '../core/TouchControls.js';
 import { SaveManager } from '../core/SaveManager.js';
 import { bus } from '../core/EventBus.js';
 import { AudioEngine } from '../audio/AudioEngine.js';
@@ -121,6 +122,7 @@ export class Game {
 
     // UI
     this.ui = new UI(this, uiRoot);
+    this.touch = new TouchControls(this);
 
     // события шины
     this.bus.on('noise', (n) => this._onNoise(n));
@@ -1552,6 +1554,7 @@ export class Game {
     this.state = STATE.PAUSED;
     this.ui.showPause();
     this.input.exitLock();
+    this.touch?.releaseAll();
   }
 
   resume() {
@@ -1891,6 +1894,7 @@ export class Game {
     const dt = Math.min(0.05, this.clock.getDelta());
     const t = this.clock.elapsedTime;
 
+    this.touch?.update();
     this.audio.update(dt);
 
     if (this.state === STATE.MENU) {

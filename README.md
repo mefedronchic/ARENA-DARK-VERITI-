@@ -1,11 +1,38 @@
 # ПОСЛЕДНИЙ ЛИФТ (The Last Elevator)
 
+[![CI](https://github.com/mefedronchic/ARENA-DARK-VERITI-/actions/workflows/ci.yml/badge.svg)](https://github.com/mefedronchic/ARENA-DARK-VERITI-/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/mefedronchic/ARENA-DARK-VERITI-?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7)](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mefedronchic/ARENA-DARK-VERITI-/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F)](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases)
+
 Полноценная 3D-игра от первого лица: психологический хоррор с элементами выживания,
 исследования и чёрного юмора. Игрок заперт в бесконечной советской многоэтажке —
 единственное относительно безопасное место в нём старый грузовой лифт.
 Цель — добраться до сотого этажа и выбраться. Или хотя бы думать, что вы умеете.
 
 > «Главное — не то, на каком этаже ты выйдешь. Главное — кто зайдёт вместе с тобой».
+
+**Платформы:** Windows 10/11 (x64, arm64) · Linux (x86_64, arm64: AppImage/deb/tar.gz) ·
+Android 7.0+ (arm64-v8a, armeabi-v7a, x86_64: APK/AAB) · любой браузер с WebGL2 (один HTML-файл).
+
+---
+
+## Скачать
+
+Свежие сборки — на странице
+**[GitHub Releases](https://github.com/mefedronchic/ARENA-DARK-VERITI-/releases/latest)**
+(таблица файлов, инструкции и контрольные суммы — в описании каждого релиза).
+
+| Платформа | Файл |
+|---|---|
+| Windows 10/11 x64 | `Последний-лифт-…-Windows-x64-Setup.exe` (или `-Portable.zip`) |
+| Windows 11 ARM | `Последний-лифт-…-Windows-arm64-Setup.exe` |
+| Linux x86_64 | `Последний-лифт-…-Linux-x86_64.AppImage` / `-Linux-amd64.deb` / `-Linux-x86_64.tar.gz` |
+| Linux arm64 | `Последний-лифт-…-Linux-arm64.AppImage` |
+| Android | `Последний-лифт-…-Android-arm64-v8a.apk` (или `-Universal.apk`, `.aab` для Play) |
+| Браузер | `Последний-лифт-….html` — открыть двойным кликом |
+| Проверка | `SHA256SUMS.txt` — `sha256sum -c SHA256SUMS.txt --ignore-missing` |
+
+Подробные шаги установки — [INSTALL.md](INSTALL.md).
 
 ---
 
@@ -141,14 +168,36 @@ npm run single     # сборка игры в один HTML-файл
 ```
 ├── index.html                 # точка входа (canvas + корень UI)
 ├── vite.config.js             # конфигурация Vite (dev/preview на 0.0.0.0)
-├── package.json
+├── package.json               # зависимости ядра (three, vite) + скрипты
+├── capacitor.config.json      # конфиг Capacitor (appId ru.lastelevator.game)
+├── Последний-лифт.html        # собранная однофайловая версия (npm run single)
+├── assets/                    # иконки приложения (генерируются, см. scripts)
+│   ├── icon-512.png, icon.ico
+│   └── android/mipmap-*/      # иконки Android-лаунчера
+├── desktop/                   # десктопная оболочка (Electron)
+│   ├── main.cjs               # окно, навигация, F11, режим --smoke
+│   ├── electron-builder.yml   # цели: NSIS/zip (Win), AppImage/deb (Linux)
+│   └── package.json           # electron + electron-builder
+├── android/                   # платформа Android (Capacitor)
+│   ├── app/build.gradle       # подпись, версия, ABI-сплиты
+│   └── app/src/main/          # MainActivity, манифест (landscape), ресурсы
+├── scripts/
+│   ├── build-single.mjs       # инлайн JS/CSS в один HTML
+│   ├── set-version.mjs        # синхронизация версии (npm/desktop/android)
+│   └── package-artifacts.mjs  # релизные имена артефактов
+├── docs/
+│   └── release-notes-template.md   # шаблон описания релиза
+├── .github/workflows/
+│   ├── ci.yml                 # сборка + E2E smoke на каждый push/PR
+│   └── release.yml            # сборка 3 ОС + публикация по тегу vX.Y.Z
 ├── src/
 │   ├── main.js                # создание Game, экран ошибок WebGL
 │   ├── config.js              # баланс, спецэтажи, объявления, RNG
-│   ├── styles.css             # весь UI: меню, HUD, пауза, лавка, записки
+│   ├── styles.css             # весь UI: меню, HUD, пауза, лавка, записки, тач-слой
 │   ├── core/
 │   │   ├── EventBus.js        # шина событий (шум, урон, melee…)
-│   │   ├── Input.js           # клавиатура/мышь/pointer lock
+│   │   ├── Input.js           # клавиатура/мышь/pointer lock/режим тач
+│   │   ├── TouchControls.js   # сенсорное управление (джойстик, кнопки, обзор)
 │   │   ├── Settings.js        # настройки + localStorage
 │   │   └── SaveManager.js     # сохранение/загрузка прогресса
 │   ├── audio/AudioEngine.js   # процедурный звук и музыка (WebAudio)
@@ -169,11 +218,14 @@ npm run single     # сборка игры в один HTML-файл
 │   ├── elevator/ElevatorAI.js # «живой лифт», отношения, события, улучшения
 │   ├── ui/UI.js               # весь DOM-интерфейс
 │   └── game/Game.js           # оркестратор: состояние, цикл этажа, события
-└── test/                      # автотесты (headless Chromium)
-    ├── smoke.mjs              # меню → игра → поездка → коллизии → сохранение
-    ├── floors-tour.mjs        # все спецэтажи + все монстры + все концовки
-    ├── systems.mjs            # охота, лавка, ящик, смерть, продолжение
-    └── visual.mjs, menu-shot.mjs, dbg*.mjs
+├── test/                      # автотесты (headless Chromium)
+│   ├── smoke.mjs              # меню → игра → поездка → коллизии → сохранение
+│   ├── floors-tour.mjs        # все спецэтажи + все монстры + все концовки
+│   ├── systems.mjs            # охота, лавка, ящик, смерть, продолжение
+│   ├── touch-test.mjs         # сенсорное управление (20 проверок)
+│   ├── ci-smoke.mjs           # E2E smoke для GitHub Actions
+│   └── crouch-test, stall-test, hatch-normal, fixes-check…
+├── README.md, CHANGELOG.md, BUILD.md, INSTALL.md, CONTRIBUTING.md, RELEASE.md
 ```
 
 ### Запуск автотестов (опционально)
@@ -183,7 +235,28 @@ npm run build && npm run preview &   # сервер на :4173
 node test/smoke.mjs                  # сквозной тест
 node test/floors-tour.mjs            # тур по этажам/монстрам/концовкам
 node test/systems.mjs                # тест систем
+node test/touch-test.mjs             # сенсорное управление
 ```
+
+---
+
+## Сборка под разные платформы
+
+Общая часть (игровой код) собирается одинаково: `npm ci && npm run build && npm run single`.
+Платформенная оболочка отделена:
+
+| Платформа | Модуль | Инструмент | Результат |
+|---|---|---|---|
+| Windows/Linux | `desktop/` (Electron 33) | electron-builder | Setup.exe, Portable.zip, AppImage, deb, tar.gz |
+| Android | `android/` (Capacitor 7) | Gradle 8.11 / AGP 8.7 | APK по ABI, Universal, AAB |
+| Браузер | общий | Vite | `Последний-лифт.html` |
+
+Сенсорное управление и адаптация под экраны — в общем коде
+(`src/core/TouchControls.js` + CSS), включение — настройка «Сенсорное
+управление» (авто/вкл/выкл).
+
+Полные инструкции: [BUILD.md](BUILD.md) · Установка: [INSTALL.md](INSTALL.md) ·
+Выпуск релиза: [RELEASE.md](RELEASE.md) · Участие: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

@@ -351,3 +351,123 @@ html, body {
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: rgba(10, 12, 8, 0.6); }
 ::-webkit-scrollbar-thumb { background: #3d4534; }
+
+/* ================= СЕНСОРНОЕ УПРАВЛЕНИЕ ================= */
+#touch-ui {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+#touch-ui.enabled { display: block; }
+body.touch-mode { -webkit-user-select: none; user-select: none; }
+body.touch-mode #app, body.touch-mode #game-canvas { touch-action: none; }
+
+/* зона обзора (правая часть экрана) */
+.t-look {
+  position: absolute;
+  left: 36%; right: 0; top: 70px; bottom: 190px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* виртуальный джойстик слева */
+.t-joy {
+  position: absolute;
+  left: 16px; bottom: 132px;
+  width: 156px; height: 156px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.t-joy-base {
+  position: absolute; left: 50%; top: 50%;
+  width: 132px; height: 132px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(20, 24, 16, 0.45);
+  border: 2px solid rgba(184, 161, 58, 0.5);
+}
+.t-joy-thumb {
+  position: absolute; left: 50%; top: 50%;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(184, 161, 58, 0.75);
+  border: 2px solid rgba(30, 32, 24, 0.9);
+}
+
+/* кнопки действий справа */
+.t-btns {
+  position: absolute;
+  right: 12px; bottom: 176px;
+  display: grid;
+  grid-template-columns: repeat(2, 66px);
+  gap: 8px;
+  pointer-events: none;
+}
+.t-btn {
+  pointer-events: auto;
+  touch-action: none;
+  width: 66px; height: 52px;
+  font: 700 11px/1 'Courier New', monospace;
+  letter-spacing: 0.05em;
+  color: #cfe0b8;
+  background: rgba(16, 20, 12, 0.55);
+  border: 1px solid rgba(184, 161, 58, 0.55);
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.t-btn.on { background: rgba(184, 161, 58, 0.4); color: #fff; }
+
+/* пауза (слева сверху — там на тач-устройствах скрыта клавиатурная подсказка) */
+.t-pause {
+  position: absolute;
+  top: 14px; left: 14px;
+  width: 46px; height: 40px;
+  pointer-events: auto;
+  touch-action: none;
+  font: 700 15px/1 'Courier New', monospace;
+  color: #cfe0b8;
+  background: rgba(16, 20, 12, 0.55);
+  border: 1px solid rgba(184, 161, 58, 0.55);
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* подсказки с клавиатурой на тач-устройствах не нужны */
+body.touch-mode .hint-box { display: none; }
+
+/* поворот экрана */
+.t-rotate {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  background: rgba(4, 6, 3, 0.94);
+  color: #b8a13a;
+  font: 700 16px/1.6 'Courier New', monospace;
+  letter-spacing: 0.12em;
+  pointer-events: auto;
+}
+body.touch-mode .t-rotate { display: flex; }
+@media (orientation: landscape) {
+  body.touch-mode .t-rotate { display: none; }
+}
+
+/* компактный HUD на низких экранах (телефоны в ландшафте) */
+@media (max-height: 560px) {
+  .t-joy { width: 122px; height: 122px; bottom: 96px; }
+  .t-joy-base { width: 104px; height: 104px; }
+  .t-joy-thumb { width: 46px; height: 46px; }
+  .t-btns { grid-template-columns: repeat(2, 58px); gap: 6px; bottom: 128px; }
+  .t-btn { width: 58px; height: 44px; font-size: 10px; }
+  .t-look { bottom: 140px; }
+  .hud-slots .slot { width: 44px; height: 44px; }
+  .hud-slots .slot img { width: 28px; height: 28px; }
+}

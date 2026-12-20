@@ -1,0 +1,11 @@
+{
+  "appId": "ru.lastelevator.game",
+  "appName": "Последний лифт",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0a0c08",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

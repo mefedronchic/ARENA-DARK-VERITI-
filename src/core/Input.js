@@ -10,6 +10,7 @@ export class Input {
     this.wheel = 0;
     this.locked = false;
     this.enabled = true;
+    this.touchMode = false;     // сенсорное управление (TouchControls)
     this.canvas = null;
     this.onLockChange = null;
     this._blockLockRequest = false;
@@ -67,6 +68,9 @@ export class Input {
   }
 
   requestLock() {
+    // на тач-устройствах pointer lock не нужен и не поддерживается —
+    // управление идёт через TouchControls
+    if (this.touchMode) return;
     if (this.locked || !this.canvas) return;
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });

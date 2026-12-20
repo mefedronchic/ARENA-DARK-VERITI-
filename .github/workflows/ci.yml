@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Сборка и E2E-тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Клонирование
+        uses: actions/checkout@v4
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Сборка проекта (Vite)
+        run: npm run build
+
+      - name: Сборка однофайловой версии
+        run: npm run single
+
+      - name: Сборка desktop-зависимостей (валидация конфига)
+        working-directory: desktop
+        run: npm ci
+
+      - name: E2E smoke-тест (системный Chrome)
+        env:
+          SMOKE_BROWSER: chrome
+        run: node test/ci-smoke.mjs
+
+      - name: Публикация артефактов сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-dist
+          path: |
+            dist/
+            Последний-лифт.html
+          retention-days: 7
+          if-no-files-found: error

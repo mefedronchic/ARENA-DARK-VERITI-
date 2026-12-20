@@ -1,0 +1,44 @@
+appId: ru.lastelevator.game
+productName: Последний лифт
+executableName: Последний-лифт
+copyright: © 2026 Последний лифт
+directories:
+  output: dist
+files:
+  - main.cjs
+  - package.json
+  - Последний-лифт.html
+  - icon.png
+npmRebuild: false
+compression: normal
+
+linux:
+  icon: icon.png
+  category: Game
+  synopsis: 3D хоррор от первого лица — грузовой лифт в бесконечном доме
+  maintainer: mefedronchic <mefedronchic@users.noreply.github.com>
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+    - target: dir
+      arch: [x64, arm64]
+
+win:
+  icon: icon.ico
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Последний лифт
+  deleteAppDataOnUninstall: false
+  artifactName: ${productName}-${version}-${arch}-Setup.${ext}

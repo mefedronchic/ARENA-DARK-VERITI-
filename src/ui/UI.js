@@ -199,6 +199,7 @@ export class UI {
     toggle('vhs', 'VHS-эффект');
     slider('fogDensity', 'Плотность тумана', 0.3, 2, 0.1, (v) => '×' + v.toFixed(1));
     toggle('showHints', 'Подсказки управления');
+    select('touchControls', 'Сенсорное управление', [['auto', 'Авто'], ['on', 'Включить'], ['off', 'Выключить']]);
 
     const row = h('div', 'btn-row');
     row.append(
@@ -437,6 +438,13 @@ export class UI {
       for (let i = 0; i < n; i++) {
         const s = h('div', 'slot empty');
         s.innerHTML = `<span class="key">${i + 1}</span>`;
+        // тап по слоту на тач-устройствах выбирает предмет
+        s.addEventListener('touchstart', (e) => {
+          if (!this.game.touch?.active) return;
+          e.preventDefault();
+          e.stopPropagation();
+          this.game.player.selectSlot(i);
+        }, { passive: false });
         slots.appendChild(s);
       }
     }
